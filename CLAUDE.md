@@ -1471,6 +1471,19 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
   de los 9 pasos» con «Ver PDF» en el visor `data-pdfv` y «Descargar PDF») en la tarjeta del inicio de Entrenar y en el formulario del final del
   ejercicio. **Si cambia `F9`, volver a correr el script y subir el PDF.** `ui.js?v=11` (importa `ejercicios.js?v=10`), `entrenar.css?v=11`.
 
+## Hecho (v87): pestaña «Comparar»
+
+- `<a href="#comparar">Comparar</a>` después de P7 (barra lateral: Practicar, ícono `IC.comparar`) → `section#comparar.page` con `div[data-cmp]`.
+  Código aparte en `comparar/comparar.js?v=1` (script clásico, se carga la primera vez con `__pageInit.comparar`; CSS dentro, clases `.cmp-*`).
+  **Al cambiar el archivo, subir su `?v=`.** Depuración: `document.querySelector('#comparar [data-cmp]').__cmp` y `window.LGDRComparar`.
+- 7 tipos (Ganancia, PI, Atraso, PD, Adelanto, PID, Adelanto‑atraso). Planta G(s) escrita a mano (factorizada o polinomios; lector propio con
+  multiplicación implícita y `^`; cancela polos/ceros iguales) + botones P1…P7. Parámetros del compensador editables y «Diseño automático»
+  (%OS; Tₛ ÷ n; Tₚ ×; error ÷): PD/adelanto por condición de ángulo en s_d, PI/atraso/PID/adelanto‑atraso re‑buscan K en el cruce de la recta de ζ
+  más cercano. «Caso del libro (Pn)» reproduce P1–P7 (45.53, 158.2, 44.64, 3.005/47.47, 25.54/476.2, 55.97/4.591, 9.609/0.0921/203.7).
+- Diagrama de bloques HTML (R → Σ → K → Gc → G → C, realimentación en SVG medido), un deslizador logarítmico de K (Kr/300…Kr·30, casilla
+  numérica) que mueve las dos funciones, LGDR (azul K·G, naranja K·Gc·G, recta de ζ, polos con la K) y respuesta al escalón o rampa (t final auto
+  o escrito), tabla de comparación. Ganancia = una sola línea. Estado en `localStorage['lgdr-comparar-v1']` (no se sincroniza).
+
 ## Otros artefactos del usuario (galería de claude.ai)
 
 - Sensor Hall en el eje de un go-kart — https://claude.ai/artifact/W9LNnTHcewwiSPFtzXuj5z
