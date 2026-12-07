@@ -5,7 +5,7 @@
                        y la fila de ceros (→ dP/ds de la fila de arriba). Devuelve {N, T, info, er, zr, pa, V, tex}.
    solPaint(wrap, S, cells, tx)   pone lo correcto dentro de la tabla para llenar (td[data-cell="fila.col"]):
                        vacía → valor correcto en verde · mal → lo tuyo tachado y lo correcto debajo · bien → como está.
-   explore(wrap, o)    tocar / pasar el mouse / flechas + Enter sobre una celda: marca la celda, resalta las 4 que se usan
+   explore(wrap, o)    clic (o Enter) sobre una celda, solo con la solución abierta o tras «Comprobar»: marca la celda, resalta las 4 que se usan
                        (pivote, pareja 1, pareja 2) y explica la cuenta debajo de la tabla (div.rx-box).
                        o = {S, full: () => bool (con números de la solución), user: () => bool (con tus valores, sin resultado)}. */
 
@@ -151,7 +151,7 @@ export function explore(wrap, o){
   const H = (cl, t) => `<b class="${cl}">${esc(t)}</b>`;
   function text(p){
     const m = act(); if (!m) return '';
-    if (!p) return `<p class="rx-hint">${m === 'full' ? 'Toca o pasa el mouse por una celda calculada (de la fila ' + ktx(sp(N - 2)) + ' hacia abajo) para ver de dónde sale. Con el teclado: flechas y Enter.' : 'Toca una celda calculada (de la fila ' + ktx(sp(N - 2)) + ' hacia abajo) para ver qué celdas se usan. Con el teclado: flechas.'}</p>`;
+    if (!p) return '';
     const [r, j] = p, pw = N - r, lab = ktx(sp(pw)) + ` · columna ${j + 1}`;
     if (r < 2 && r !== S.zr) { const e = r === 0 ? N - 2 * j : N - 1 - 2 * j;
       return `<p><b>${lab}</b>: es un coeficiente de la ecuación característica, el de ${ktx(sp(e))}. Las dos primeras filas son los coeficientes alternados (${ktx(sp(N))}, ${ktx(sp(N - 2))}, … y ${ktx(sp(N - 1))}, ${ktx(sp(N - 3))}, …); de ahí para abajo, cada celda se calcula.</p>`; }
@@ -178,9 +178,10 @@ export function explore(wrap, o){
       + ktx(f, true) + ktx(`=${rawT}${ap ? `\\approx${ap}` : ''}`, true)
       + (ep ? `<p class="rx-eps">Da <b>0</b> y el resto de la fila ${ktx(sp(pw))} no es cero: <b>el 0 se cambió por ${ktx('\\varepsilon')}</b> (un número positivo muy pequeño) para poder seguir dividiendo.</p>` : '');
   }
-  function show(p){ hl(p); const m = act(); box.hidden = !m; box.innerHTML = text(p); box.classList.toggle('on', !!p); }
-  st.refresh = () => { if (st.sel && !td(...st.sel)) st.sel = null; show(st.sel); };
-  const select = p => { st.sel = p; show(p); };
+  /* solo se ve con la solución abierta (o al terminar) o tras «Comprobar», y solo con una celda elegida con clic (o Enter) */
+  function show(p){ const m = act(); if (!m) p = null; hl(p); box.hidden = !p; box.innerHTML = p ? text(p) : ''; box.classList.toggle('on', !!p); }
+  st.refresh = () => { if (st.sel && (!td(...st.sel) || !act())) st.sel = null; show(st.sel); };
+  const select = p => { st.sel = act() ? p : null; show(st.sel); };
   /* teclado: ↑ ↓ siempre; ← → en el borde del texto (o si la casilla es de solo lectura); Enter en una celda de solo lectura */
   const focusCell = (r, j) => { const t = wrap.querySelector(`td[data-cell="${r}.${j}"]`); if (!t) return false;
     const i = t.querySelector('input'); if (i && getComputedStyle(i).display !== 'none') i.focus(); else { if (t.tabIndex < 0) t.tabIndex = -1; t.focus(); } return true; };
@@ -195,15 +196,11 @@ export function explore(wrap, o){
     else if (e.key === 'Enter' && ro) { e.preventDefault(); e.stopPropagation(); select(p); if (act()) box.scrollIntoView({ block: 'nearest' }); return; }
     if (to) { e.preventDefault(); focusCell(...to); }
   });
-  wrap.addEventListener('focusin', e => { const p = pos(e.target); if (p) select(p); });
   wrap.addEventListener('click', e => { const p = pos(e.target); if (!p) return; select(p);
     const t = e.target.closest('td[data-cell]'), i = t.querySelector('input'); if (!(i && getComputedStyle(i).display !== 'none') && t.hasAttribute('tabindex')) t.focus(); });
-  const table = wrap.querySelector('table');
-  table.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const p = pos(e.target); if (p) show(p); });
-  table.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') show(st.sel); });
   wrap.addEventListener('input', e => { const t = e.target.closest && e.target.closest('td[data-cell]'); if (!t) return;
     if (t.dataset.sv === 'no' || t.dataset.sv === 'arr') t.dataset.sv = 'ed';
-    if (st.sel && act() === 'user') show(st.sel); });
+    if (st.sel) setTimeout(st.refresh, 0); });
   wrap.__rx = st; show(null);
   return st;
 }

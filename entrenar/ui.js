@@ -21,7 +21,7 @@
 import * as M from './motor.js?v=6';
 import { TEMAS, EJ, byId } from './ejercicios.js?v=12';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=1';
+import { symOf, solPaint, explore } from './rtexp.js?v=2';
 
 const d = document, root = d.documentElement, PREF = 'lgdr-entrena-pref';
 const TIPO = { p: 'ganancia', pi: 'PI', atraso: 'atraso', pd: 'PD', adelanto: 'adelanto', pid: 'PID', adatr: 'adelanto‑atraso' };
@@ -255,7 +255,7 @@ const rtFull = k => !!(ST && (ST.done || ST.seen[k]));
 function mountRT(){
   X.def.inc.forEach(inc => M.fields(inc, X.P).forEach(fl => { if (!M.isRouth(fl)) return;
     const w = BOX.querySelector(`[data-rk="${fl.k}"]`), S = rtSym(fl); if (!w || !S) return;
-    explore(w, { S, full: () => rtFull(inc.k), user: () => !!ST && !ST.done && ST.mode !== 'x' }); }));
+    explore(w, { S, full: () => rtFull(inc.k), user: () => !!ST && !ST.done && ST.mode !== 'x' && !!(w.closest('.en-inc') || {}).dataset?.st }); }));
 }
 function rtPaint(li, r){
   const k = li.dataset.i; if (!rtFull(k)) return;
@@ -331,6 +331,8 @@ function check(k, quiet){
   paintInc(li, r);
   const fb = li.querySelector('[data-fb]'), errs = Object.values(r.f).filter(f => f.err).map(f => f.err);
   fb.className = 'en-fb ' + r.st; fb.textContent = r.st === 'err' ? errs[0] : MSG[r.st] + (r.st === 'no' ? planeDet(r) : '');
+  const iq = X.def.inc.find(x => x.k === k);
+  if (r.st !== 'err' && ST.mode !== 'x' && !ST.done && iq && M.fields(iq, X.P).some(M.isRouth)) fb.textContent += ' Toca una celda de la tabla para ver qué celdas se usan en su cuenta.';
   if (!quiet) { ST.ck[k] = r.st; save(); p9Paint(); }
   return r;
 }

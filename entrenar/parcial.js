@@ -15,7 +15,7 @@
    ===================================================================================================== */
 import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=5';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=1';
+import { symOf, solPaint, explore } from './rtexp.js?v=2';
 
 const d = document, root = d.documentElement, KEY = 'lgdr-parcial1-v1', DUR = 90 * 60e3;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -733,7 +733,7 @@ function dropPlanes(){ Object.values(PL).forEach(p => { try { p.destroy && p.des
 function rtQ(q, g){
   const art = BOX.querySelector(`.pp-q[data-q="${q.n}"]`); if (!art) return;
   q.items.forEach(it => { if (it.type !== 'routh') return; const el = art.querySelector(`[data-it="${it.k}"]`), S = symOf(it.coef('K')); if (!el || !S) return;
-    explore(el, { S, full: () => !!(ST.done || ST.sol[q.n]), user: () => !ST.done && ST.mode === 'p' });
+    explore(el, { S, full: () => !!(ST.done || ST.sol[q.n]), user: () => !ST.done && ST.mode === 'p' && !!ST.chk[q.n] });
     if (ST.done || ST.sol[q.n]) { g = g || gradeQ(q); const r = g.items[it.k]; solPaint(el, S, (r && r.cells) || {}, tx); } });
 }
 /* ---- marcas */
@@ -755,7 +755,8 @@ function paintQ(q){
   const pl = q.items.filter(it => it.type === 'plane' && g.items[it.k] && g.items[it.k].m).map(it => { const m = g.items[it.k].m; return m.ok ? '' : `Plano: ${m.h} de ${m.n} bien ubicados${m.m > m.n ? ` · sobran ${m.m - m.h}` : m.m < m.n ? ` · faltan ${m.n - m.h}` : ''}.`; }).filter(Boolean);
   rtQ(q, g);
   fb.className = 'pp-fb ' + (bad.length ? 'no' : 'ok');
-  fb.innerHTML = (bad.length ? `Revisa lo marcado en rojo (${bad.length} parte${bad.length > 1 ? 's' : ''}).` : '¡Todo bien!') + (arr ? ' Lo marcado con línea punteada cuenta «con arrastre» (sale bien con tus valores de antes).' : '') + (pl.length ? ' ' + pl.join(' ') : '');
+  fb.innerHTML = (bad.length ? `Revisa lo marcado en rojo (${bad.length} parte${bad.length > 1 ? 's' : ''}).` : '¡Todo bien!') + (arr ? ' Lo marcado con línea punteada cuenta «con arrastre» (sale bien con tus valores de antes).' : '') + (pl.length ? ' ' + pl.join(' ') : '')
+    + (q.items.some(it => it.type === 'routh') ? (ST.done || ST.sol[q.n] ? ' Toca una celda de la tabla para ver de dónde sale.' : ST.mode === 'p' ? ' Toca una celda de la tabla para ver qué celdas se usan en su cuenta.' : '') : '');
   return g;
 }
 function clearQ(qn){

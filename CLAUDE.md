@@ -1630,3 +1630,17 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
 - Probado con Playwright a 390 px (iPhone 13, táctil, claro y oscuro) y 1440 px (claro y oscuro): rhpol, rhlazo, rhk, rheps y rhzero (caso de la
   tarea y una variante), flechas + Enter, examen sin pistas y con la solución al terminar, y las 6 tablas del 1.er parcial (1, 2, 3, 7, E1 ε, E2 fila
   de ceros) con «Ver solución»; sin errores de KaTeX ni de consola y sin deslizar de lado.
+
+## Hecho (v91): resaltado de las tablas de Routh solo al abrir la solución o tras «Comprobar», y con clic
+
+- Pedido: «que solo aparezcan al abrir la solución o al comprobar y dar clic sobre el recuadro». `entrenar/rtexp.js?v=2`: se quitaron la
+  selección al enfocar una casilla (`focusin`) y la vista previa al pasar el mouse; `div.rx-box` queda oculto (sin pista) hasta que se da clic
+  (o Enter en una celda de solo lectura) en una celda **con el modo activo**; si el modo se apaga (editas tras «Comprobar») se borra la selección
+  (`setTimeout(st.refresh)` tras `input`, después de que ui/parcial quiten la calificación).
+- Modo «con tus valores» solo tras «Comprobar»: `ui.js?v=14` → `user()` exige `li.en-inc[data-st]` (se borra al editar); `parcial.js?v=3` →
+  `ST.chk[q.n]`. Examen sin entregar: nada. El mensaje de «Comprobar» agrega «Toca una celda de la tabla para ver qué celdas se usan en su
+  cuenta» (con solución: «…de dónde sale»). index.html carga `ui.js?v=14` y `parcial.js?v=3`; `entrenar.css` sigue en `?v=13`.
+- Probado con Playwright (390 px táctil claro/oscuro y 1440 px): rhpol, rhk, rheps, rhzero y la pregunta 1 del parcial: nada al escribir, al
+  hacer clic sin comprobar ni al pasar el mouse; sí tras «Comprobar» + clic y con la solución + clic; se apaga al editar; examen sin nada;
+  sin errores de consola ni desbordes.
+
