@@ -15,9 +15,11 @@
    (sin calificación hasta entregar; resultados por ejercicio, total, tiempo y revisión de cada uno con sus soluciones; estado en
    localStorage['lgdr-entrena-examen']) y repaso de errores (ejercicios con incisos fallados que aún no corriges, motor.pending).
    Preferencias (modo, caso/variante, imán y opciones del examen) en localStorage['lgdr-entrena-pref'] (solo este dispositivo).
+   v89: temas 18–19 (Routh y error, como el 1.er parcial): tabla de Routh para llenar celda por celda (fl.rt, casillas «rt.fila.col»,
+   con K o ε), botón ∞ en las casillas con inf, «Escribir ε», casillas con K (vista previa «expresión en K») y tarjeta del 1.er parcial.
    ===================================================================================================== */
-import * as M from './motor.js?v=5';
-import { TEMAS, EJ, byId } from './ejercicios.js?v=10';
+import * as M from './motor.js?v=6';
+import { TEMAS, EJ, byId } from './ejercicios.js?v=11';
 import { mountPlane, fmtList } from './plano.js?v=2';
 
 const d = document, root = d.documentElement, PREF = 'lgdr-entrena-pref';
@@ -162,6 +164,7 @@ function home(){
   ${XM && !XM.done ? `<div class="card en-cont"><div><b>Examen en curso:</b> ejercicio ${XM.i + 1} de ${XM.items.length} <span class="en-mut">· ${XM.items.filter((it, i) => answered(i)).length} con respuestas · ⏱ ${clock(XM.el)}</span></div>
     <div class="en-row"><button class="btn primary" data-xcont>Continuar examen →</button><button class="btn" data-xdrop>Abandonar</button></div></div>` : ''}
   ${p9Card(D)}
+  ${rhCard(D)}
   <div class="en-two">${examCard(P, D)}${repasoCard()}</div>
   <h3 class="en-h3">Temas</h3>
   <div class="en-temas">${TEMAS.map(T => { const xs = EJ.filter(e => e.tema === T.n);
@@ -191,11 +194,18 @@ const save = () => {
   M.saveCur(ST && !ST.done ? ST : null);
 };
 
+const RLn = (N, r) => Math.ceil((N + 1 - r) / 2);
 function fieldHTML(inc, fl){
+  if (M.isRouth(fl)) { const o = fl.rt, N = o.N, C = RLn(N, 0);
+    return `<div class="en-f en-rtf" data-rk="${fl.k}"><span class="en-fl">${fl.l}${o.K ? ' · escribe la letra <b>K</b> donde haga falta' : ''}${o.eps ? ' · escribe <b>ε</b> donde haga falta' : ''}${o.zr != null ? ' · en la fila de ceros van los coeficientes de dP/ds' : ''}</span>
+      ${o.eps && !ST.done ? `<div class="en-row en-tl"><button type="button" class="btn sm en-epsb" data-epsins="${fl.k}" title="Escribir ε en la celda donde estabas">Escribir ε</button></div>` : ''}
+      <div class="en-rtw"><table class="en-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s<sup>${N - r}</sup></th>${Array.from({ length: C }, (_, j) => { if (j >= RLn(N, r)) return '<td class="en-0"></td>';
+        const k = `${fl.k}.${r}.${j}`; return `<td data-cell="${r}.${j}"><input data-ans data-rtc data-k="${k}" data-inc="${inc.k}" data-label="${esc(`${inc.k}) Routh s${N - r} · col. ${j + 1}`)}" value="${esc(ST.A[k] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(`Fila s${N - r}, columna ${j + 1}`)}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="en-mut en-rth">Números o expresiones (<code>(3*5-6)/3</code>${o.K ? ', <code>(2-K)/2</code>' : ''}${o.eps ? ', <code>(6ε-7)/ε</code>' : ''}). Una fila multiplicada por un número positivo también vale.</p></div>`; }
   if (M.isPlane(fl)) return `<div class="en-f en-pf" data-pk="${fl.k}"><span class="en-fl">${fl.l}</span><div class="en-pl" data-pl="${fl.k}" data-inc="${inc.k}"></div></div>`;
   if (fl.ch) { const lg = fl.ch.reduce((n, c) => n + strip(c.l).length, 0) > 26; return `<div class="en-f en-cf${lg ? ' en-lg' : ''}" data-ck="${fl.k}"><span class="en-fl">${fl.l}</span><span class="en-fi"><span class="seg en-seg${lg ? ' v' : ''}" role="group" aria-label="${esc(inc.k + ') ' + strip(fl.l))}">${fl.ch.map(c => `<button type="button" data-cv="${inc.k}:${fl.k}:${c.v}" aria-pressed="${ST.A[fl.k] === String(c.v)}">${c.l}</button>`).join('')}</span><span class="en-st" aria-hidden="true"></span></span></div>`; }
   const id = `en-${inc.k}-${fl.k}`, v = ST.A[fl.k] || '';
-  return `<label class="en-f" for="${id}"><span class="en-fl">${fl.l}</span><span class="en-fi"><input id="${id}" data-ans data-k="${fl.k}" data-inc="${inc.k}" data-label="${esc(inc.k + ') ' + strip(fl.l))}" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(strip(fl.l))}">${fl.u ? `<span class="en-u">${fl.u}</span>` : ''}<span class="en-st" aria-hidden="true"></span></span><span class="en-pv" data-pv="${fl.k}"></span></label>`;
+  return `<label class="en-f" for="${id}"><span class="en-fl">${fl.l}</span><span class="en-fi"><input id="${id}" data-ans data-k="${fl.k}" data-inc="${inc.k}" data-label="${esc(inc.k + ') ' + strip(fl.l))}" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(strip(fl.l))}"${fl.K ? ' placeholder="con K"' : ''}>${fl.u ? `<span class="en-u">${fl.u}</span>` : ''}${fl.inf && !ST.done ? `<button type="button" class="btn sm en-inf" data-inf="${fl.k}" title="Escribir ∞ (infinito)" aria-label="Escribir infinito">∞</button>` : ''}<span class="en-st" aria-hidden="true"></span></span><span class="en-pv" data-pv="${fl.k}"></span></label>`;
 }
 function render(){
   const { def, P } = X, T = TEMAS.find(t => t.n === def.tema), ex = ST.mode === 'x', xm = !!(ST.xm && XM), fails = !ex && !def.incOf ? pendOf(def.id) : {};
@@ -263,6 +273,7 @@ function clearInc(li){
   if (!li || !li.dataset.st) return;
   delete li.dataset.st;
   li.querySelectorAll('.en-f').forEach(f => { f.dataset.st = 'vacio'; });
+  li.querySelectorAll('td[data-cell]').forEach(td => { delete td.dataset.st; });
   li.querySelectorAll('[data-pl]').forEach(h => { const p = PL[h.dataset.pl]; if (p) p.mark(null); });
   const fb = li.querySelector('[data-fb]'); fb.textContent = ''; fb.className = 'en-fb';
 }
@@ -273,11 +284,27 @@ function planeDet(r){
     const m = f.pm; out.push(`${strip(fl.l)}: ${m.h} de ${m.n} bien ubicados${m.m > m.n ? ` · sobran ${m.m - m.n}` : m.m < m.n ? ` · faltan ${m.n - m.m}` : ''}`); }));
   return out.length ? ' (' + out.join('; ') + ')' : '';
 }
+/* casillas del ejercicio por clave (para leer cada una según su tipo: K, ε, ∞) */
+const fieldMap = () => { const m = {}; if (X) X.def.inc.forEach(inc => M.fields(inc, X.P).forEach(fl => { m[fl.k] = fl; })); return m; };
 function preview(){
+  const FM = fieldMap();
   BOX.querySelectorAll('input[data-ans]').forEach(i => { const pv = BOX.querySelector(`[data-pv="${i.dataset.k}"]`); if (!pv) return;
-    const s = i.value.trim(); if (pv.dataset.frz) { delete pv.dataset.frz; return; }
-    if (!s || Number.isFinite(Number(s.replace(',', '.')))) { pv.textContent = ''; return; }
-    const p = M.parseAns(s); pv.textContent = p.ok ? '= ' + M.fmt(p.v, 6) + (p.vars ? ' (de la calculadora)' : '') : (p.err || ''); pv.classList.toggle('bad', !p.ok); });
+    const s = i.value.trim(), fl = FM[i.dataset.k] || {}; if (pv.dataset.frz) { delete pv.dataset.frz; return; }
+    if (!s || Number.isFinite(Number(s.replace(',', '.'))) || /^\+?(∞|inf)$/i.test(s) && fl.inf) { pv.textContent = ''; return; }
+    const p = M.parseF(s, fl), arr = p.ok && Array.isArray(p.v), vary = arr && p.v.some(x => x !== p.v[0]);
+    pv.textContent = p.ok ? (vary ? '✓ expresión en K' : '= ' + M.fmt(arr ? p.v[0] : p.v, 6)) + (p.vars ? ' (de la calculadora)' : '') : (p.err || ''); pv.classList.toggle('bad', !p.ok); });
+}
+/* valor de una casilla con K para mostrarlo: «K/2», «2/K», «6/(6 + K)» o «expresión en K» */
+function fmtK(v, fl){
+  if (!Array.isArray(v)) return M.fmt(v, 5);
+  const ts = M.tsOf(fl), nr = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)), f = x => M.fmt(x, 5);
+  if (v.every(x => x === v[0] || nr(x, v[0]))) return f(v[0]);
+  const c1 = v[0] / ts[0], c2 = v[0] * ts[0], ri = x => Math.abs(x - Math.round(x)) < 1e-6;
+  if (v.every((x, i) => nr(x, c1 * ts[i]))) return ri(1 / c1) && Math.abs(c1) < 1 ? `K/${Math.round(1 / c1)}` : `${nr(c1, 1) ? '' : f(c1) + '·'}K`;
+  if (v.every((x, i) => nr(x, c2 / ts[i]))) return `${f(c2)}/K`;
+  const u = v.map(x => 1 / x), m = (u[1] - u[0]) / (ts[1] - ts[0]), b = u[0] - m * ts[0];
+  if (Math.abs(m) > 1e-12 && u.every((x, i) => nr(x, m * ts[i] + b))) return `${f(1 / m)}/(${f(b / m)} + K)`;
+  return 'una expresión en K';
 }
 const MSG = {
   ok: '✓ Correcto.', arr: '✓ Correcto con arrastre: usaste bien el valor que obtuviste antes (aunque ese valor estaba mal).',
@@ -295,14 +322,16 @@ function check(k, quiet){
 }
 function paintInc(li, r){
   li.dataset.st = r.st;
-  li.querySelectorAll('input[data-ans]').forEach(i => { const f = r.f[i.dataset.k] || {}; i.closest('.en-f').dataset.st = f.st || 'vacio'; });
+  li.querySelectorAll('input[data-ans]:not([data-rtc])').forEach(i => { const f = r.f[i.dataset.k] || {}; i.closest('.en-f').dataset.st = f.st || 'vacio'; });
+  li.querySelectorAll('[data-rk]').forEach(w => { const f = r.f[w.dataset.rk] || {}; w.dataset.st = f.st || 'vacio';
+    w.querySelectorAll('td[data-cell]').forEach(td => { const c = f.cells && f.cells[td.dataset.cell]; td.dataset.st = c ? c.st : 'vacio'; }); });
   li.querySelectorAll('[data-ck]').forEach(w => { const f = r.f[w.dataset.ck] || {}; w.dataset.st = f.st || 'vacio'; });
   li.querySelectorAll('[data-pk]').forEach(w => { const k = w.dataset.pk, f = r.f[k] || {}; w.dataset.st = f.st || 'vacio'; if (PL[k]) PL[k].mark(f.pm ? f.pm.good : null); });
 }
 function showSol(k){
   const g = M.grade(X, ST.A), r = g.inc[k], inc = X.def.inc.find(i => i.k === k), box = BOX.querySelector(`[data-sl="${k}"]`); if (!box) return;
-  const fs = M.fields(inc, X.P), val = (fl, v) => M.isPlane(fl) ? fmtList(v, fl.marks) : fl.ch ? chLbl(fl, v) : M.fmt(v, 5);
-  box.innerHTML = `<div class="en-sh">Solución</div>${inc.how(X.P, r.T, r.S, H)}<p class="en-ans">Respuesta: ${fs.map(fl => M.isPlane(fl) ? `${fl.l}: <b>${val(fl, r.S[fl.k])}</b>` : `${eqL(fl.l)} <b>${val(fl, r.S[fl.k])}</b>${fl.u ? ' ' + fl.u : ''}`).join(' · ')}</p>${fs.some(M.isPlane) ? '<p class="en-mut">En el plano, la respuesta correcta se ve en verde con su círculo de tolerancia.</p>' : ''}${r.st === 'arr' ? `<p class="en-mut">Con tus valores anteriores daba: ${fs.map(fl => `${eqL(fl.l)} ${val(fl, r.Sc[fl.k])}`).join(' · ')}.</p>` : ''}`;
+  const fs0 = M.fields(inc, X.P), fs = fs0.filter(fl => !M.isRouth(fl)), val = (fl, v) => M.isPlane(fl) ? fmtList(v, fl.marks) : fl.ch ? chLbl(fl, v) : fmtK(v, fl);
+  box.innerHTML = `<div class="en-sh">Solución</div>${inc.how(X.P, r.T, r.S, H)}${fs.length ? '' : `<p class="en-ans">Respuesta: la tabla de arriba.</p>`}${!fs.length ? '' : `<p class="en-ans">Respuesta: ${fs.map(fl => M.isPlane(fl) ? `${fl.l}: <b>${val(fl, r.S[fl.k])}</b>` : `${eqL(fl.l)} <b>${val(fl, r.S[fl.k])}</b>${fl.u ? ' ' + fl.u : ''}`).join(' · ')}</p>`}${fs.some(M.isPlane) ? '<p class="en-mut">En el plano, la respuesta correcta se ve en verde con su círculo de tolerancia.</p>' : ''}${r.st === 'arr' && fs.length ? `<p class="en-mut">Con tus valores anteriores daba: ${fs.map(fl => `${eqL(fl.l)} ${val(fl, r.Sc[fl.k])}`).join(' · ')}.</p>` : ''}`;
   glue(box);
   fs.forEach(fl => { if (M.isPlane(fl) && PL[fl.k]) PL[fl.k].solution(r.S[fl.k], b => M.ptTol(b, fl)); });
   box.hidden = false; fit(box);
@@ -339,7 +368,7 @@ function paintDone(g, ex){
   BOX.querySelectorAll('.en-inc').forEach(li => { const k = li.dataset.i, r = g.inc[k]; paintInc(li, r);
     const fb = li.querySelector('[data-fb]'); fb.className = 'en-fb ' + r.st;
     fb.textContent = (!ex && ST.seen[k] ? 'Solución vista: este inciso no cuenta. ' : '') + (r.st === 'err' ? 'No se entendió lo que escribiste.' : MSG[r.st].replace(' Revisa tu cálculo e inténtalo otra vez, o abre la solución.', '') + (r.st === 'no' ? planeDet(r) : ''));
-    showSol(k); li.querySelectorAll('input[data-ans]').forEach(i => { i.readOnly = true; }); li.querySelectorAll('[data-cv]').forEach(b => { b.disabled = true; }); li.querySelectorAll('[data-chk],[data-sol]').forEach(b => b.remove()); });
+    showSol(k); li.querySelectorAll('input[data-ans]').forEach(i => { i.readOnly = true; }); li.querySelectorAll('[data-cv],[data-inf],[data-epsins]').forEach(b => { b.disabled = true; }); li.querySelectorAll('[data-chk],[data-sol]').forEach(b => b.remove()); });
   Object.values(PL).forEach(p => p.readOnly(true));
 }
 
@@ -358,8 +387,8 @@ const clock = ms => { const t = Math.floor((ms || 0) / 1000), h = Math.floor(t /
 const answered = i => { const A = XM && XM.A[i]; return !!A && Object.values(A).some(v => String(v == null ? '' : v).trim()); };
 /* fallos pendientes de cada inciso de un ejercicio → {inciso: n} */
 const pendOf = id => { const it = M.pending(EJ).find(x => x.id === id); return it ? Object.fromEntries(it.ks) : {}; };
-const XC = { all: 'Todo', b: 'Temas 1–12', c: 'Temas 13–16', err: 'Mis errores' };
-const minsOf = def => def.tema === 16 ? 25 : def.tema === 17 ? 15 : def.tema >= 13 ? 8 : 5;
+const XC = { all: 'Todo', b: 'Temas 1–12', c: 'Temas 13–16', r: 'Routh y error', err: 'Mis errores' };
+const minsOf = def => def.tema === 16 ? 25 : def.tema === 17 ? 15 : def.tema >= 18 ? 6 : def.tema >= 13 ? 8 : 5;
 function examCard(P, D){
   const last = Array.isArray(D.xh) && D.xh[0], n = +P.xn, ex = XM && XM.done ? XM : null;
   const seg = (k, opts) => `<div class="seg" data-pref="${k}" role="group">${opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(P[k]) === v}">${l}</button>`).join('')}</div>`;
@@ -399,6 +428,17 @@ function p9Card(D){
     ${def.formulas ? `${F9PDF}<details class="en-f9d"><summary>∑ Ver aquí todas las fórmulas</summary>${def.formulas(H)}</details>` : ''}
   </div>`;
 }
+/* v89 · tarjeta del 1.er parcial: los ejercicios de los temas 18 (Routh‑Hurwitz) y 19 (error en estado estable) y su examen */
+function rhCard(D){
+  const xs = EJ.filter(e => e.tema === 18 || e.tema === 19); if (!xs.length) return '';
+  const dom = xs.filter(e => D.ex[e.id] && (D.ex[e.id].best || 0) >= M.PASS).length;
+  return `<div class="card en-rhc">
+    <div class="en-p9h"><h3>1.<sup>er</sup> parcial · Routh‑Hurwitz y error en estado estable</h3><span class="pill${dom === xs.length ? ' ok' : ''}">${dom}/${xs.length} dominados</span></div>
+    <p class="en-mut">Las preguntas del examen de competencia I, una por una y con variantes: tablas de Routh para llenar (también con K y los casos especiales ε y fila de ceros), polos y ceros en el plano s, tipo del sistema, qué error y qué constante usar, su valor (con ∞) y e(∞), también con K como letra. El examen completo de 90 min está en la pestaña <a href="#parcial1">1.er parcial</a>.</p>
+    <div class="en-rhl">${[18, 19].map(n => `<div><b class="en-rht">${n === 18 ? 'Routh‑Hurwitz' : 'Error en estado estable'}</b>${xs.filter(e => e.tema === n).map(e => `<button class="en-ej" data-ej="${e.id}"><span class="en-ejt">${esc(e.t)}</span>${pctTag(D.ex[e.id])}<i aria-hidden="true">›</i></button>`).join('')}</div>`).join('')}</div>
+    <div class="en-row"><button class="btn primary" data-xrh>Examen de Routh y error · 6 ejercicios</button><span class="en-mut">Variantes al azar de los temas 18 y 19, sin ayudas hasta entregar.</span></div>
+  </div>`;
+}
 /* PDF de una o dos hojas con puras fórmulas (herramientas/pdf-formulas9.js), en el visor de la página */
 const F9PDF = `<div class="en-f9b"><b>∑ Formulario de los 9 pasos</b><span class="en-mut">Solo fórmulas, todas despejadas · 2 hojas carta para copiar a mano</span>
   <span class="en-row"><a class="btn primary sm" href="formulas-9-pasos.pdf" data-pdfv="formulas-9-pasos.pdf" data-title="Formulario · 9 pasos del LGDR" data-sub="Solo fórmulas, despejadas" data-dl="Formulario-9-pasos-LGDR.pdf">Ver PDF</a><a class="btn sm" href="formulas-9-pasos.pdf" download="Formulario-9-pasos-LGDR.pdf">Descargar PDF</a></span></div>`;
@@ -423,12 +463,12 @@ function examItems(P){
   const n = +P.xn || 6, shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let ids;
   if (P.xc === 'err') { const L = M.pending(EJ).map(x => x.id); ids = L.slice(0, n).concat(shuf(EJ.map(d => d.id).filter(id => !L.includes(id)))).slice(0, n); }
-  else ids = shuf(EJ.filter(d => P.xc === 'b' ? d.tema <= 12 || d.tema === 17 : P.xc === 'c' ? d.tema >= 13 && d.tema <= 16 : true).map(d => d.id)).slice(0, n);
+  else ids = shuf(EJ.filter(d => P.xc === 'b' ? d.tema <= 12 || d.tema === 17 : P.xc === 'c' ? d.tema >= 13 && d.tema <= 16 : P.xc === 'r' ? d.tema === 18 || d.tema === 19 : true).map(d => d.id)).slice(0, n);
   ids.sort((a, b) => EJ.findIndex(d => d.id === a) - EJ.findIndex(d => d.id === b));
   return ids.map(id => { const d = byId(id); return { e: id, seed: P.xd === 'v' ? M.newSeed() : d.casos ? -d.casos[Math.floor(Math.random() * d.casos.length)] : 0 }; });
 }
-function startExam(items){
-  const P = pref();
+function startExam(items, over){
+  const P = Object.assign(pref(), over || {});
   items = items || examItems(P);
   XM = { v: 1, items, A: items.map(() => ({})), i: 0, el: 0, done: 0, res: null, c: { n: items.length, xc: P.xc, xd: P.xd } };
   M.saveExam(XM); examGo(0);
@@ -502,7 +542,7 @@ setInterval(() => {
 addEventListener('pagehide', () => { if (XM && !XM.done) M.saveExam(XM); });
 
 /* ------------------------------------------------------------------ eventos */
-let resetArm = 0;
+let resetArm = 0, lastRtc = null;
 /* acción con confirmación de dos toques (sin confirm(), que saca de pantalla completa) */
 function twoTap(b, txt, fn){
   if (b.dataset.arm) { delete b.dataset.arm; fn(); return; }
@@ -531,9 +571,17 @@ function onClick(e){
     twoTap(b, 'short' in b.dataset ? (miss ? `${miss} sin resp. · otra vez` : 'Toca otra vez') : miss ? `${miss} ${miss === 1 ? 'ejercicio sin' : 'ejercicios sin'} respuestas · toca otra vez para entregar` : '¿Entregar? Toca otra vez', finishExam); return; }
   if ('xtop' in b.dataset) { const x = BOX.querySelector('.en-xbar'); if (x) { x.scrollIntoView({ block: 'center', behavior: 'smooth' }); const c = x.querySelector('.cur'); if (c) c.focus({ preventScroll: true }); } return; }
   if ('xres' in b.dataset) { XM = XM || M.loadExam(); examResults(); return; }
-  if ('xagain' in b.dataset) { const c = (XM && XM.c) || {}; startExam(examItems(Object.assign(pref(), { xn: String(c.n || 6), xc: c.xc || 'all', xd: c.xd || 'v' }))); return; }
+  if ('xagain' in b.dataset) { const c = (XM && XM.c) || {}, o = { xn: String(c.n || 6), xc: c.xc || 'all', xd: c.xd || 'v' }; startExam(examItems(Object.assign(pref(), o)), o); return; }
+  if ('xrh' in b.dataset) { const o = { xn: '6', xc: 'r', xd: 'v' }; startExam(examItems(Object.assign(pref(), o)), o); return; }
   if ('xrp' in b.dataset) { home(); const r = d.getElementById('enRepaso'); if (r) r.scrollIntoView({ block: 'start' }); return; }
-  if ('xerr' in b.dataset) { startExam(examItems(Object.assign(pref(), { xc: 'err' }))); return; }
+  if ('xerr' in b.dataset) { startExam(examItems(Object.assign(pref(), { xc: 'err' })), { xc: 'err' }); return; }
+  if (b.dataset.inf) { if (!ST || ST.done) return; const i = BOX.querySelector(`input[data-k="${b.dataset.inf}"]`); if (!i) return;
+    i.value = '∞'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus({ preventScroll: true }); return; }
+  if (b.dataset.epsins) { if (!ST || ST.done) return; const w = b.closest('[data-rk]'), ins = [...w.querySelectorAll('input[data-rtc]')];
+    const i = lastRtc && w.contains(lastRtc) ? lastRtc : ins.find(x => !x.value.trim()) || ins[0]; if (!i) return;
+    const a = i.selectionStart != null ? i.selectionStart : i.value.length, z = i.selectionEnd != null ? i.selectionEnd : a;
+    i.value = i.value.slice(0, a) + 'ε' + i.value.slice(z); i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.focus({ preventScroll: true }); try { i.setSelectionRange(a + 1, a + 1); } catch (e) {} return; }
   if (b.dataset.rp) { start(b.dataset.rp, M.newSeed(), 'p'); ST.rp = 1; save(); render(); return; }
   if ('cont' in b.dataset) { const c = M.loadCur(); if (c) start(c.e, c.seed, c.mode, c); return; }
   if ('drop' in b.dataset) { M.saveCur(null); home(); return; }
@@ -574,6 +622,7 @@ export async function init(section){
     BOX.addEventListener('click', onClick);
     BOX.addEventListener('input', onInput);
     BOX.addEventListener('keydown', onKey);
+    BOX.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input[data-rtc]')) lastRtc = e.target; });
     BOX.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.en-calch')) setPref({ hw: e.target.open ? 1 : 0 });
       if (e.target.matches && e.target.matches('.en-f9d') && e.target.open) fit(e.target); }, true);
     BOX.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-ans]')) freezeIn(e.target); });

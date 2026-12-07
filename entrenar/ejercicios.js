@@ -14,7 +14,9 @@
    Casilla de opción (etapa 4): {k, l, ch:[{v, l}]} → botones; la respuesta es el número v (p. ej. 1 = Sí, 0 = No).
    A = valores de los incisos anteriores (los correctos o los del alumno, para el arrastre).
    h = {tx(TeX, display), n(número) → TeX, f(número) → texto}.
+   v89: temas 18 (Routh‑Hurwitz) y 19 (error en estado estable) en entrenar/rherr.js (como el 1.er parcial).
    ===================================================================================================== */
+import { TEMAS_RH, EJ_RH } from './rherr.js?v=1';
 
 export const TEMAS = [
   { n: 1,  t: 'Polos, ceros y tipo en el plano s', e: 4 },
@@ -33,7 +35,8 @@ export const TEMAS = [
   { n: 14, t: 'Verificación del diseño', e: 5 },
   { n: 15, t: 'Simulink', e: 5 },
   { n: 16, t: 'Problema completo', e: 6 },
-  { n: 17, t: 'Trazo del LGDR: los 9 pasos', e: 7 }
+  { n: 17, t: 'Trazo del LGDR: los 9 pasos', e: 7 },
+  ...TEMAS_RH
 ];
 
 /* ------------------------------------------------------------------ utilidades */
@@ -1771,5 +1774,5 @@ const lgdr9 = {
 
 /* orden: por tema (la página los agrupa por tema) */
 export const EJ = [polos, plano, ecuacion, ejereal, asint, ruptura, routh, zeta, angulo, magnitud, lazo, transitoria, error,
-  exPI, exAtr, exPD, exAd, exPID, exAA, verifpol, verifsim, simulink, completo, lgdr9];
+  exPI, exAtr, exPD, exAd, exPID, exAA, verifpol, verifsim, simulink, completo, lgdr9, ...EJ_RH];
 export const byId = id => EJ.find(e => e.id === id);

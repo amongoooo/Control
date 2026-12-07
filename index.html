@@ -2242,10 +2242,11 @@ addEventListener('load',function(){if(!document.getElementById('sbar'))r.classLi
 <dialog class="sync ifd" id="infoDlg" aria-labelledby="infoTtl">
 <div class="sy-in">
   <div class="sy-hd"><h2 id="infoTtl">Laboratorio LGDR</h2><button type="button" class="abicon" data-if-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 21:02 (hora del centro de México)">v1.6.12.2102</span> <span class="if-vd" data-if-date></span></div>
+  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 21:40 (hora del centro de México)">v1.6.12.2140</span> <span class="if-vd" data-if-date></span></div>
   <p class="if-p">Control · Nise, capítulos 8 y 9: lugar geométrico de las raíces y diseño de compensadores. Teoría con evaluaciones, Simulador, las 7 prácticas (P1–P7) con banco de pruebas y resolución paso a paso, Preguntas, Entrenar, 1.er parcial y PDF.</p>
   <h3 class="if-h">Lo nuevo</h3>
   <ul class="if-l">
+    <li><b>Entrenar · Routh‑Hurwitz y error en estado estable</b> (temas 18 y 19, tarjeta «1.er parcial» al inicio de Entrenar): 10 ejercicios con caso base y variantes: tabla de Routh celda por celda (polinomio dado o desde 1 + G = 0), cambios de signo, raíces a la derecha y estabilidad; Routh con K (rango, K crítica, ω y una K fuera del rango); casos especiales ε y fila de ceros (P(s) y dP/ds, raíces derecha/jω/izquierda); error: polos y ceros en el plano, tipo, tipo de error y constante (con ∞), e(∞) con escalón, rampa y parábola, también con K como letra (p. ej. 2/K); y preguntas de concepto. Calificación con arrastre, modo examen, «Examen de Routh y error», repaso de errores y en la Ruta.</li>
     <li><b>Pestaña «1.er parcial»</b> (examen de competencia I, para la regularización): las 8 preguntas del examen (Routh‑Hurwitz y error en estado estable) con tablas de Routh para llenar celda por celda, plano s para ubicar polos y ceros, botones para elegir el tipo del sistema y el tipo de error, y casillas para el valor (con ∞). Modo práctica (comprobar cada pregunta y ver la solución paso a paso) o simulacro de 90 minutos con calificación sobre 100; examen original o variantes con otros números.</li>
     <li><b>Comparar</b> (en Practicar, después de P7): elige uno de los 7 tipos de diseño (ganancia, PI, atraso, PD, adelanto, PID o adelanto‑atraso), escribe tu planta G(s) y mira el diagrama de bloques, el LGDR y la respuesta de K·G(s) contra K·G<sub>c</sub>(s)·G(s) con la misma K (un deslizador mueve las dos). El compensador se escribe a mano o con «Diseño automático» (método del libro); cada tipo trae el caso de su práctica.</li>
     <li><b>Entrenar · modo completo «Los 9 pasos del LGDR»</b> (tema 17, tarjeta al inicio de Entrenar): ramas, simetría, tramos del eje real, inicio y término, asíntotas, ruptura y llegada, cruce con jω (Routh), ángulos de salida y llegada y calibración, de principio a fin con la planta de P1–P7 o variantes (también con polos o ceros complejos). Cada paso trae su regla plegada, una barra 1–9 fija arriba muestra cómo vas, y al final se dibuja el LGDR completo.</li>
@@ -15766,6 +15767,12 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
       const ex=E.ex||{}, tot=E.tot||0, dom=Object.keys(ex).filter(k=>ex[k]&&(ex[k].best||0)>=80).length, v=tot?Math.min(1,dom/tot):0;
       return it({k:'ent',t:'Entrenar: ejercicios con calculadora',sub:tot?`${dom}/${tot} ejercicios dominados`:'Aún no empiezas',v,go:'#entrenar',
         nx:v<1?{t:'Entrenar',how:'Resuelve los ejercicios (caso de la tarea y variantes) hasta sacar 80 % o más en cada uno.',go:'#entrenar'}:null}); };
+    /* v89: Routh‑Hurwitz y error en estado estable (temas 18–19 de Entrenar, como el 1.er parcial) */
+    const entRH=()=>{ let E={}; try{ E=JSON.parse(localStorage.getItem('lgdr-entrena-v1')||'{}')||{}; }catch(e){}
+      const ids=['rhpol','rhlazo','rhk','rheps','rhzero','rhconc','errtipo','errk','errtab','errconc'], ex=E.ex||{};
+      const dom=ids.filter(k=>ex[k]&&(ex[k].best||0)>=80).length, v=dom/ids.length;
+      return it({k:'entrh',t:'Entrenar: Routh‑Hurwitz y error (1.er parcial)',sub:`${dom}/${ids.length} ejercicios dominados`,v,go:'#entrenar',
+        nx:v<1?{t:'Routh y error en Entrenar',how:'En Entrenar › «1.er parcial», llena las tablas de Routh y calcula el error hasta sacar 80 % o más en cada ejercicio.',go:'#entrenar'}:null}); };
     const S=[
       {n:'1',t:'Empieza aquí',d:'Qué hay en el laboratorio y cómo se usa.',items:[man('resumen','Lee el Resumen','Resultados de las 7 prácticas, el método y cómo usar el banco','#resumen','resumen','Léelo y toca «Marcar hecho».')]},
       {n:'2',t:'Teoría · Parte I',d:'Señales, polos, respuesta de primer y segundo orden.',items:part('I')},
@@ -15776,7 +15783,7 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
       {n:'7',t:'Repaso',d:'Para fijar lo aprendido antes de los exámenes.',items:[
         it({k:'preg',t:'Preguntas de repaso',sub:`${qd}/${qt} marcadas como «La domino»`,v:qt?qd/qt:0,go:'#preguntas',nx:qd<qt?{t:'Preguntas de repaso',how:'Respóndelas y marca «La domino» en las que ya sepas.',go:'#preguntas'}:null}),
         man('pdfp','Repasa con el PDF de prácticas','Las 7 prácticas completas, para leer o imprimir','#pdf','pdf','Léelo y toca «Marcar hecho».'),
-        ent()]},
+        ent(), entRH()]},
       {n:'8',t:'Exámenes',d:'Demuestra que ya lo dominas.',items:[
         it({k:'exall',t:'Aprueba las tres evaluaciones (sin saltarlas)',sub:`${Pn}/3 aprobadas`,v:Pn/3,go:'ex:'+(ef||{r:'I'}).r,nx:ef?{t:`Aprueba la evaluación ${ef.r}`,how:'Con 80 % o más; las saltadas cuentan hasta que las apruebes.',go:'ex:'+ef.r}:null}),
         (()=>{ /* v72: simulacro = examen de 6 o más ejercicios en Entrenar (mejor % en lgdr-entrena-v1 → xb) */
@@ -16070,8 +16077,8 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
 (()=>{
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.entrenar; let mod=null, loading=null;
   function load(){ if(loading) return loading;
-    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=11'; l.onload=l.onerror=res; document.head.appendChild(l); });
-    loading=Promise.all([css,import('./entrenar/ui.js?v=11')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
+    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=12'; l.onload=l.onerror=res; document.head.appendChild(l); });
+    loading=Promise.all([css,import('./entrenar/ui.js?v=12')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.entrenar=()=>{ if(prev) prev(); const sec=document.getElementById('entrenar'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-en]'); if(b) b.innerHTML='<p class="note">No se pudieron cargar los ejercicios. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };
@@ -16087,7 +16094,7 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.parcial1; let mod=null, loading=null;
   const css=h=>new Promise(res=>{ if(document.querySelector('link[href="'+h+'"]')) return res(); const l=document.createElement('link'); l.rel='stylesheet'; l.href=h; l.onload=l.onerror=res; document.head.appendChild(l); });
   function load(){ if(loading) return loading;
-    loading=Promise.all([css('entrenar/entrenar.css?v=11'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=1')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
+    loading=Promise.all([css('entrenar/entrenar.css?v=12'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=1')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.parcial1=()=>{ if(prev) prev(); const sec=document.getElementById('parcial1'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-pp]'); if(b) b.innerHTML='<p class="note">No se pudo cargar el examen. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };

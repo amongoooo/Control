@@ -1574,3 +1574,31 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
 - Probado (Playwright, archivos servidos con `page.route`, sin servidor HTTP): original y 200 variantes con respuestas correctas → 100/100 y
   E1/E2 10/10; arrastre (Routh, coeficientes, error, P(s)); flujo en 390 px (táctil) y 1280 px (oscuro): llenar tabla, plano tocando,
   Ecuación → raíces, ∞, ε, soluciones sin errores de KaTeX ni desbordes, simulacro y entrega; Resumen/Entrenar/Teoría/P1/PDF sin errores.
+
+## Hecho (v89): Entrenar · Routh‑Hurwitz y error en estado estable (temas 18–19, como el 1.er parcial)
+
+- Archivo nuevo `entrenar/rherr.js` (`TEMAS_RH`, `EJ_RH`, `RHX`; algoritmos de Routh copiados de `parcial.js`, que no se tocó);
+  `ejercicios.js?v=11` lo importa (`rherr.js?v=1`) y agrega los temas 18 «Criterio de Routh‑Hurwitz» y 19 «Error en estado estable».
+  **33 ejercicios.** 10 nuevos: `rhpol` (tabla de s⁴+3s³+5s²+6s+2, cambios, raíces a la derecha, estable, raíces en el plano), `rhlazo`
+  (10/[(s+1)(s+2)(s+3)]: coeficientes de 1 + G = 0 → tabla con arrastre), `rhk` (s³+2s²+s+K: tabla con K, rango, K crít y ω, primera
+  columna con K = −1 fuera del rango), `rheps` (Nise 6.2, ε: tabla, signos con ε → 0⁺, raíces), `rhzero` (Nise 6.4: fila de ceros, P(s),
+  dP/ds, tabla, raíces derecha/jω/izquierda, marginal), `rhconc` (concepto), `errtipo` (5/(s+5): plano, tipo, error/constante, K con ∞,
+  e(∞)), `errk` (K/[s(s+2)] rampa: K_v = K/2, e = 2/K con K como letra, e con K = 10, K para e = 0.05), `errtab` (tipo × entrada) y
+  `errconc` (concepto). Variantes con semilla > 0.
+- **Motor (`motor.js?v=6`)**: casillas nuevas `{K:true, ts}` (letra K; valor = arreglo en los puntos `TK`), `{eps:true}` (ε en `EPS`; el
+  índice 3 = ε → 0⁺ para signos), `{inf:true}` (acepta ∞/inf) y `{rt:{N, K?, eps?, zr?}}` = tabla de Routh con casillas `<campo>.<fila>.<col>`.
+  Cada celda: correcta, fila × positivo, o arrastre (calculada con tus dos filas de arriba, tu fila de arriba derivada en la fila de ceros, o
+  con tus coeficientes). `inc.scale` (arreglo o función) = grupos que valen multiplicados por un positivo (P(s), dP/ds). `sol` puede devolver
+  una función de K. `same` compara tablas y arreglos para el arrastre.
+- **Interfaz (`ui.js?v=12`, `entrenar.css?v=12`; index.html los carga con `?v=12`, también el cargador del 1.er parcial)**: tabla
+  `.en-rtf > .en-rtw > table.en-rtg` celda por celda (colores por celda), botón «Escribir ε» (`data-epsins`, escribe en la última celda tocada),
+  botón ∞ (`data-inf`) en las casillas con `inf`, vista previa «✓ expresión en K», solución con `fmtK` (K/2, 2/K, 6/(6 + K)…), tabla de
+  solución `.en-rts/.en-rtt`. Tarjeta `.en-rhc` «1.er parcial» en el inicio (lista de los 10 y «Examen de Routh y error · 6 ejercicios»,
+  `data-xrh`). Examen de varios ejercicios: contenido nuevo «Routh y error» (`xc:'r'`, temas 18–19; 6 min por ejercicio). El repaso de
+  errores los incluye solo (`rhconc`/`errconc` usan `incOf`, sin etiqueta «Fallaste aquí»). En ≤ 560 px la tabla no entra al subgrid y los
+  botones de opción se pueden partir de renglón. Tipo con opciones «0 1 2 3».
+- **Ruta**: en Repaso, «Entrenar: Routh‑Hurwitz y error (1.er parcial)» (dominados de los 10 ids, `entRH()`).
+- Probado: Node (base + 200 variantes de los 10 con respuestas correctas → 100 %, arrastre en tablas/coeficientes/error/P(s)/K; los 24
+  ejercicios anteriores siguen al 100 % y con arrastre) y Playwright a 390 px (táctil, claro/oscuro) y 1440 px (oscuro): los 10 llenados en
+  la interfaz (también K, ε con el botón y ∞) → todo ✓, soluciones sin errores de KaTeX ni desbordes, examen «Routh y error», repaso, Ruta;
+  consola limpia.
