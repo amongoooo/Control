@@ -16,7 +16,7 @@
    h = {tx(TeX, display), n(número) → TeX, f(número) → texto}.
    v89: temas 18 (Routh‑Hurwitz) y 19 (error en estado estable) en entrenar/rherr.js (como el 1.er parcial).
    ===================================================================================================== */
-import { TEMAS_RH, EJ_RH } from './rherr.js?v=1';
+import { TEMAS_RH, EJ_RH } from './rherr.js?v=2';
 
 export const TEMAS = [
   { n: 1,  t: 'Polos, ceros y tipo en el plano s', e: 4 },

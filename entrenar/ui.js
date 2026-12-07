@@ -19,8 +19,9 @@
    con K o ε), botón ∞ en las casillas con inf, «Escribir ε», casillas con K (vista previa «expresión en K») y tarjeta del 1.er parcial.
    ===================================================================================================== */
 import * as M from './motor.js?v=6';
-import { TEMAS, EJ, byId } from './ejercicios.js?v=11';
+import { TEMAS, EJ, byId } from './ejercicios.js?v=12';
 import { mountPlane, fmtList } from './plano.js?v=2';
+import { symOf, solPaint, explore } from './rtexp.js?v=1';
 
 const d = document, root = d.documentElement, PREF = 'lgdr-entrena-pref';
 const TIPO = { p: 'ganancia', pi: 'PI', atraso: 'atraso', pd: 'PD', adelanto: 'adelanto', pid: 'PID', adatr: 'adelanto‑atraso' };
@@ -199,7 +200,7 @@ function fieldHTML(inc, fl){
   if (M.isRouth(fl)) { const o = fl.rt, N = o.N, C = RLn(N, 0);
     return `<div class="en-f en-rtf" data-rk="${fl.k}"><span class="en-fl">${fl.l}${o.K ? ' · escribe la letra <b>K</b> donde haga falta' : ''}${o.eps ? ' · escribe <b>ε</b> donde haga falta' : ''}${o.zr != null ? ' · en la fila de ceros van los coeficientes de dP/ds' : ''}</span>
       ${o.eps && !ST.done ? `<div class="en-row en-tl"><button type="button" class="btn sm en-epsb" data-epsins="${fl.k}" title="Escribir ε en la celda donde estabas">Escribir ε</button></div>` : ''}
-      <div class="en-rtw"><table class="en-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s<sup>${N - r}</sup></th>${Array.from({ length: C }, (_, j) => { if (j >= RLn(N, r)) return '<td class="en-0"></td>';
+      <div class="en-rtw"><table class="en-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s<sup>${N - r}</sup></th>${Array.from({ length: C }, (_, j) => { if (j >= RLn(N, r)) return `<td class="en-0" data-cell0="${r}.${j}"></td>`;
         const k = `${fl.k}.${r}.${j}`; return `<td data-cell="${r}.${j}"><input data-ans data-rtc data-k="${k}" data-inc="${inc.k}" data-label="${esc(`${inc.k}) Routh s${N - r} · col. ${j + 1}`)}" value="${esc(ST.A[k] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(`Fila s${N - r}, columna ${j + 1}`)}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="en-mut en-rth">Números o expresiones (<code>(3*5-6)/3</code>${o.K ? ', <code>(2-K)/2</code>' : ''}${o.eps ? ', <code>(6ε-7)/ε</code>' : ''}). Una fila multiplicada por un número positivo también vale.</p></div>`; }
   if (M.isPlane(fl)) return `<div class="en-f en-pf" data-pk="${fl.k}"><span class="en-fl">${fl.l}</span><div class="en-pl" data-pl="${fl.k}" data-inc="${inc.k}"></div></div>`;
@@ -241,12 +242,25 @@ function render(){
   if (xm) BOX.insertAdjacentHTML('beforeend', xnavHTML());
   BOX.classList.toggle('en-xmode', ex && !ST.done);
   glue(BOX); fit(BOX);
-  mountPlanes();
+  mountPlanes(); mountRT();
   if (!ex) def.inc.forEach(inc => { if (ST.ck[inc.k]) check(inc.k, true); if (ST.seen[inc.k]) showSol(inc.k); });
   preview();
   if (xm && ST.done) { const g = gradeX(true); paintDone(g, true);
     const res = BOX.querySelector('[data-res]'); res.innerHTML = scoreHTML(g, true); res.hidden = false; }
   p9Paint(ST.done ? M.grade(X, ST.A) : null);
+}
+/* v90 · tablas de Routh: explicación de cada celda (colores) y, con la solución abierta, lo correcto dentro de la tabla */
+const rtSym = fl => fl.rt && fl.rt.c ? symOf(fl.rt.c) : null;
+const rtFull = k => !!(ST && (ST.done || ST.seen[k]));
+function mountRT(){
+  X.def.inc.forEach(inc => M.fields(inc, X.P).forEach(fl => { if (!M.isRouth(fl)) return;
+    const w = BOX.querySelector(`[data-rk="${fl.k}"]`), S = rtSym(fl); if (!w || !S) return;
+    explore(w, { S, full: () => rtFull(inc.k), user: () => !!ST && !ST.done && ST.mode !== 'x' }); }));
+}
+function rtPaint(li, r){
+  const k = li.dataset.i; if (!rtFull(k)) return;
+  li.querySelectorAll('[data-rk]').forEach(w => { const inc = X.def.inc.find(i => i.k === k), fl = inc && M.fields(inc, X.P).find(f => f.k === w.dataset.rk), S = fl && rtSym(fl);
+    if (S) solPaint(w, S, (r.f[fl.k] || {}).cells || {}, tx); });
 }
 /* planos s de las casillas con plane:true */
 function mountPlanes(){
@@ -326,13 +340,15 @@ function paintInc(li, r){
   li.querySelectorAll('[data-rk]').forEach(w => { const f = r.f[w.dataset.rk] || {}; w.dataset.st = f.st || 'vacio';
     w.querySelectorAll('td[data-cell]').forEach(td => { const c = f.cells && f.cells[td.dataset.cell]; td.dataset.st = c ? c.st : 'vacio'; }); });
   li.querySelectorAll('[data-ck]').forEach(w => { const f = r.f[w.dataset.ck] || {}; w.dataset.st = f.st || 'vacio'; });
+  rtPaint(li, r);
   li.querySelectorAll('[data-pk]').forEach(w => { const k = w.dataset.pk, f = r.f[k] || {}; w.dataset.st = f.st || 'vacio'; if (PL[k]) PL[k].mark(f.pm ? f.pm.good : null); });
 }
 function showSol(k){
   const g = M.grade(X, ST.A), r = g.inc[k], inc = X.def.inc.find(i => i.k === k), box = BOX.querySelector(`[data-sl="${k}"]`); if (!box) return;
   const fs0 = M.fields(inc, X.P), fs = fs0.filter(fl => !M.isRouth(fl)), val = (fl, v) => M.isPlane(fl) ? fmtList(v, fl.marks) : fl.ch ? chLbl(fl, v) : fmtK(v, fl);
-  box.innerHTML = `<div class="en-sh">Solución</div>${inc.how(X.P, r.T, r.S, H)}${fs.length ? '' : `<p class="en-ans">Respuesta: la tabla de arriba.</p>`}${!fs.length ? '' : `<p class="en-ans">Respuesta: ${fs.map(fl => M.isPlane(fl) ? `${fl.l}: <b>${val(fl, r.S[fl.k])}</b>` : `${eqL(fl.l)} <b>${val(fl, r.S[fl.k])}</b>${fl.u ? ' ' + fl.u : ''}`).join(' · ')}</p>`}${fs.some(M.isPlane) ? '<p class="en-mut">En el plano, la respuesta correcta se ve en verde con su círculo de tolerancia.</p>' : ''}${r.st === 'arr' && fs.length ? `<p class="en-mut">Con tus valores anteriores daba: ${fs.map(fl => `${eqL(fl.l)} ${val(fl, r.Sc[fl.k])}`).join(' · ')}.</p>` : ''}`;
+  box.innerHTML = `<div class="en-sh">Solución</div>${inc.how(X.P, r.T, r.S, H)}${fs.length ? '' : `<p class="en-ans">Respuesta: en la tabla de arriba${fs0.some(fl => fl.rt && fl.rt.c) ? ' (lo correcto en verde; lo tuyo que estaba mal, tachado). Toca una celda para ver de dónde sale' : ''}.</p>`}${!fs.length ? '' : `<p class="en-ans">Respuesta: ${fs.map(fl => M.isPlane(fl) ? `${fl.l}: <b>${val(fl, r.S[fl.k])}</b>` : `${eqL(fl.l)} <b>${val(fl, r.S[fl.k])}</b>${fl.u ? ' ' + fl.u : ''}`).join(' · ')}</p>`}${fs.some(M.isPlane) ? '<p class="en-mut">En el plano, la respuesta correcta se ve en verde con su círculo de tolerancia.</p>' : ''}${r.st === 'arr' && fs.length ? `<p class="en-mut">Con tus valores anteriores daba: ${fs.map(fl => `${eqL(fl.l)} ${val(fl, r.Sc[fl.k])}`).join(' · ')}.</p>` : ''}`;
   glue(box);
+  const li = box.closest('.en-inc'); if (li) rtPaint(li, r);
   fs.forEach(fl => { if (M.isPlane(fl) && PL[fl.k]) PL[fl.k].solution(r.S[fl.k], b => M.ptTol(b, fl)); });
   box.hidden = false; fit(box);
   const b = BOX.querySelector(`[data-sol="${k}"]`); if (b) { b.textContent = 'Solución abierta'; b.disabled = true; }

@@ -15,6 +15,7 @@
    ===================================================================================================== */
 import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=5';
 import { mountPlane, fmtList } from './plano.js?v=2';
+import { symOf, solPaint, explore } from './rtexp.js?v=1';
 
 const d = document, root = d.documentElement, KEY = 'lgdr-parcial1-v1', DUR = 90 * 60e3;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -634,7 +635,7 @@ function itemHTML(q, it){
     case 'ch': return `<div class="pp-it pp-ch${it.wide || it.opts.some(o => strip(o.l).length > 26) ? ' wide' : ''}" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-opts" role="group">${it.opts.map(o => `<button type="button" class="pp-op" data-op="${o.v}" aria-pressed="${ST.A[key(qn, it.k)] == o.v}"${ST.done ? ' disabled' : ''}>${o.l}</button>`).join('')}</div><span class="pp-cst" aria-hidden="true"></span></div>`;
     case 'vec': return `<div class="pp-it pp-vec" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-vr">${it.labels.map((lb, i) => `<label class="pp-vc"><span>${lb}</span>${inputHTML(qn, it, i, `${qn}. ${lab} · ${lb}`)}</label>`).join('')}</div></div>`;
     case 'routh': { const N = it.coef(1).length - 1, C = RL(N, 0);
-      return `<div class="pp-it pp-rt" data-it="${it.k}"><span class="pp-cl">Tabla de Routh${it.K ? ' (puedes escribir K: p. ej. <code>(2-K)/2</code>)' : ''}${it.eps ? ' (escribe ε con el botón o como <code>eps</code>: p. ej. <code>(6ε-7)/ε</code>)' : ''}${it.zr ? ' (en la fila de ceros escribe los coeficientes de dP/ds)' : ''}</span>${it.eps && !ST.done ? '<div class="pp-tl"><button type="button" class="btn sm pp-epsb" data-epsins title="Escribir ε en la celda donde estabas">Escribir ε</button></div>' : ''}<div class="pp-rtw"><table class="pp-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s${sup(N - r)}</th>${Array.from({ length: C }, (_, j) => j < RL(N, r) ? `<td data-cell="${r}.${j}">${inputHTML(qn, it, r + '.' + j, `${qn}. Routh s${sup(N - r)} · col. ${j + 1}`)}<span class="pp-cpv" data-cpv></span></td>` : '<td class="pp-0"></td>').join('')}</tr>`).join('')}</tbody></table></div><p class="pp-hint">Escribe números o expresiones (<code>(3*5-6)/3</code>, <code>50/6</code>). Una fila multiplicada por un número positivo también vale.</p></div>`; }
+      return `<div class="pp-it pp-rt" data-it="${it.k}"><span class="pp-cl">Tabla de Routh${it.K ? ' (puedes escribir K: p. ej. <code>(2-K)/2</code>)' : ''}${it.eps ? ' (escribe ε con el botón o como <code>eps</code>: p. ej. <code>(6ε-7)/ε</code>)' : ''}${it.zr ? ' (en la fila de ceros escribe los coeficientes de dP/ds)' : ''}</span>${it.eps && !ST.done ? '<div class="pp-tl"><button type="button" class="btn sm pp-epsb" data-epsins title="Escribir ε en la celda donde estabas">Escribir ε</button></div>' : ''}<div class="pp-rtw"><table class="pp-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s${sup(N - r)}</th>${Array.from({ length: C }, (_, j) => j < RL(N, r) ? `<td data-cell="${r}.${j}">${inputHTML(qn, it, r + '.' + j, `${qn}. Routh s${sup(N - r)} · col. ${j + 1}`)}<span class="pp-cpv" data-cpv></span></td>` : `<td class="pp-0" data-cell0="${r}.${j}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="pp-hint">Escribe números o expresiones (<code>(3*5-6)/3</code>, <code>50/6</code>). Una fila multiplicada por un número positivo también vale.</p></div>`; }
     case 'plane': return `<div class="pp-it pp-pl" data-it="${it.k}"><span class="pp-cl">${L}</span>${it.tools ? `<div class="pp-tl"><button type="button" class="btn sm" data-eqn="${it.tools[0]}">Calculadora: Ecuación · grado ${it.tools[0]}</button><span class="pp-mut">y «→ las ${it.tools[0]} raíces»</span></div>` : ''}<div class="en-pl" data-pl="${qn}:${it.k}"></div></div>`;
     case 'sg': return `<div class="pp-it pp-vec pp-sgi" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-vr">${it.labels.map((lb, i) => { const v = ST.A[key(qn, it.k, i)]; return `<label class="pp-vc" data-cell="${i}"><span>${lb}</span><select data-q="${qn}" data-k="${it.k}" data-c="${i}" aria-label="${esc('Signo ' + lb)}"${ST.done ? ' disabled' : ''}><option value="">—</option><option value="1"${v === 1 ? ' selected' : ''}>+</option><option value="-1"${v === -1 ? ' selected' : ''}>−</option></select></label>`; }).join('')}</div></div>`;
     case 'grid': return `<div class="pp-it pp-gr" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-grw"><table class="pp-grt"><thead><tr><th></th>${it.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${it.rows.map((rw, r) => `<tr><th>${rw}</th>${it.cols.map((_, c) => { const v = ST.A[key(qn, it.k, r + '.' + c)]; return `<td data-cell="${r}.${c}"><select data-q="${qn}" data-k="${it.k}" data-c="${r}.${c}" aria-label="${esc(rw + ', ' + it.cols[c])}"${ST.done ? ' disabled' : ''}><option value="">—</option>${it.opts.map(o => `<option value="${o.v}"${v != null && v !== '' && +v === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
@@ -697,7 +698,7 @@ function render(){
   const ccOk = ST.mode === 'p' || !!ST.cc || done, U = window.__lgdrCalcUI;
   root.classList.toggle('pp-cc', ccOk); if (!ccOk && U && U.isOpen()) U.close();
   if (window.__lgdrCcSync) window.__lgdrCcSync();
-  mountPlanes();
+  mountPlanes(); QQ.forEach(q => rtQ(q));
   QQ.forEach(q => { if ((ST.mode === 'p' && ST.chk[q.n]) || done) paintQ(q); });
   previews(); updTotals(); clock();
 }
@@ -728,6 +729,13 @@ function mountPlanes(){
 }
 function dropPlanes(){ Object.values(PL).forEach(p => { try { p.destroy && p.destroy(); } catch (e) {} }); PL = {}; }
 
+/* v90 · tablas de Routh: de dónde sale cada celda (colores) y, con la solución abierta o entregado, lo correcto dentro de la tabla */
+function rtQ(q, g){
+  const art = BOX.querySelector(`.pp-q[data-q="${q.n}"]`); if (!art) return;
+  q.items.forEach(it => { if (it.type !== 'routh') return; const el = art.querySelector(`[data-it="${it.k}"]`), S = symOf(it.coef('K')); if (!el || !S) return;
+    explore(el, { S, full: () => !!(ST.done || ST.sol[q.n]), user: () => !ST.done && ST.mode === 'p' });
+    if (ST.done || ST.sol[q.n]) { g = g || gradeQ(q); const r = g.items[it.k]; solPaint(el, S, (r && r.cells) || {}, tx); } });
+}
 /* ---- marcas */
 function paintQ(q){
   const g = gradeQ(q), art = BOX.querySelector(`.pp-q[data-q="${q.n}"]`); if (!art) return g;
@@ -745,6 +753,7 @@ function paintQ(q){
   const fb = art.querySelector('[data-fb]'), bad = q.items.filter(it => it.w && g.items[it.k] && !['ok', 'arr', 'na'].includes(g.items[it.k].st));
   const arr = q.items.some(it => g.items[it.k] && g.items[it.k].st === 'arr' || (g.items[it.k] && g.items[it.k].cells && Object.values(g.items[it.k].cells).some(x => (x.st || x) === 'arr')));
   const pl = q.items.filter(it => it.type === 'plane' && g.items[it.k] && g.items[it.k].m).map(it => { const m = g.items[it.k].m; return m.ok ? '' : `Plano: ${m.h} de ${m.n} bien ubicados${m.m > m.n ? ` · sobran ${m.m - m.h}` : m.m < m.n ? ` · faltan ${m.n - m.h}` : ''}.`; }).filter(Boolean);
+  rtQ(q, g);
   fb.className = 'pp-fb ' + (bad.length ? 'no' : 'ok');
   fb.innerHTML = (bad.length ? `Revisa lo marcado en rojo (${bad.length} parte${bad.length > 1 ? 's' : ''}).` : '¡Todo bien!') + (arr ? ' Lo marcado con línea punteada cuenta «con arrastre» (sale bien con tus valores de antes).' : '') + (pl.length ? ' ' + pl.join(' ') : '');
   return g;
@@ -849,7 +858,7 @@ function rerenderQ(q){
   const art = BOX.querySelector(`.pp-q[data-q="${q.n}"]`); if (!art) return;
   Object.keys(PL).forEach(k => { if (k.startsWith(q.n + ':')) { try { PL[k].destroy(); } catch (e) {} delete PL[k]; } });
   const t = d.createElement('div'); t.innerHTML = qHTML(q); art.replaceWith(t.firstElementChild);
-  mountPlanesOf(q);
+  mountPlanesOf(q); rtQ(q);
   if (ST.chk[q.n] || ST.done) paintQ(q);
   previews(BOX.querySelector(`.pp-q[data-q="${q.n}"]`)); updTotals();
 }

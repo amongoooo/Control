@@ -2242,10 +2242,11 @@ addEventListener('load',function(){if(!document.getElementById('sbar'))r.classLi
 <dialog class="sync ifd" id="infoDlg" aria-labelledby="infoTtl">
 <div class="sy-in">
   <div class="sy-hd"><h2 id="infoTtl">Laboratorio LGDR</h2><button type="button" class="abicon" data-if-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 21:40 (hora del centro de México)">v1.6.12.2140</span> <span class="if-vd" data-if-date></span></div>
+  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 22:08 (hora del centro de México)">v1.6.12.2208</span> <span class="if-vd" data-if-date></span></div>
   <p class="if-p">Control · Nise, capítulos 8 y 9: lugar geométrico de las raíces y diseño de compensadores. Teoría con evaluaciones, Simulador, las 7 prácticas (P1–P7) con banco de pruebas y resolución paso a paso, Preguntas, Entrenar, 1.er parcial y PDF.</p>
   <h3 class="if-h">Lo nuevo</h3>
   <ul class="if-l">
+    <li><b>Tablas de Routh con la solución adentro</b> (Entrenar temas 18–19 y «1.er parcial»): al ver la solución, al terminar o al entregar, lo correcto aparece en la misma tabla (en verde donde la dejaste vacía; lo tuyo tachado y lo correcto debajo donde estaba mal; con K o ε, la expresión). Toca, pasa el mouse o usa flechas + Enter sobre una celda calculada: se resaltan el pivote (÷) y las dos parejas que se multiplican en cruz (① y ②), y debajo sale la cuenta con sus números y los mismos colores; en la fila de ceros, P(s) y dP/ds; con ε, dónde se cambió el 0. Mientras llenas (en práctica) también resalta las celdas que usas, con tus valores.</li>
     <li><b>Entrenar · Routh‑Hurwitz y error en estado estable</b> (temas 18 y 19, tarjeta «1.er parcial» al inicio de Entrenar): 10 ejercicios con caso base y variantes: tabla de Routh celda por celda (polinomio dado o desde 1 + G = 0), cambios de signo, raíces a la derecha y estabilidad; Routh con K (rango, K crítica, ω y una K fuera del rango); casos especiales ε y fila de ceros (P(s) y dP/ds, raíces derecha/jω/izquierda); error: polos y ceros en el plano, tipo, tipo de error y constante (con ∞), e(∞) con escalón, rampa y parábola, también con K como letra (p. ej. 2/K); y preguntas de concepto. Calificación con arrastre, modo examen, «Examen de Routh y error», repaso de errores y en la Ruta.</li>
     <li><b>Pestaña «1.er parcial»</b> (examen de competencia I, para la regularización): las 8 preguntas del examen (Routh‑Hurwitz y error en estado estable) con tablas de Routh para llenar celda por celda, plano s para ubicar polos y ceros, botones para elegir el tipo del sistema y el tipo de error, y casillas para el valor (con ∞). Modo práctica (comprobar cada pregunta y ver la solución paso a paso) o simulacro de 90 minutos con calificación sobre 100; examen original o variantes con otros números.</li>
     <li><b>Comparar</b> (en Practicar, después de P7): elige uno de los 7 tipos de diseño (ganancia, PI, atraso, PD, adelanto, PID o adelanto‑atraso), escribe tu planta G(s) y mira el diagrama de bloques, el LGDR y la respuesta de K·G(s) contra K·G<sub>c</sub>(s)·G(s) con la misma K (un deslizador mueve las dos). El compensador se escribe a mano o con «Diseño automático» (método del libro); cada tipo trae el caso de su práctica.</li>
@@ -16077,8 +16078,8 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
 (()=>{
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.entrenar; let mod=null, loading=null;
   function load(){ if(loading) return loading;
-    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=12'; l.onload=l.onerror=res; document.head.appendChild(l); });
-    loading=Promise.all([css,import('./entrenar/ui.js?v=12')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
+    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=13'; l.onload=l.onerror=res; document.head.appendChild(l); });
+    loading=Promise.all([css,import('./entrenar/ui.js?v=13')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.entrenar=()=>{ if(prev) prev(); const sec=document.getElementById('entrenar'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-en]'); if(b) b.innerHTML='<p class="note">No se pudieron cargar los ejercicios. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };
@@ -16094,7 +16095,7 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.parcial1; let mod=null, loading=null;
   const css=h=>new Promise(res=>{ if(document.querySelector('link[href="'+h+'"]')) return res(); const l=document.createElement('link'); l.rel='stylesheet'; l.href=h; l.onload=l.onerror=res; document.head.appendChild(l); });
   function load(){ if(loading) return loading;
-    loading=Promise.all([css('entrenar/entrenar.css?v=12'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=1')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
+    loading=Promise.all([css('entrenar/entrenar.css?v=13'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=2')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.parcial1=()=>{ if(prev) prev(); const sec=document.getElementById('parcial1'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-pp]'); if(b) b.innerHTML='<p class="note">No se pudo cargar el examen. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };

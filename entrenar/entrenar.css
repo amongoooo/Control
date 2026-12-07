@@ -351,8 +351,8 @@ html.ab-hide .en-p9{top:env(safe-area-inset-top,0px)}
 /* v89 · Routh‑Hurwitz y error en estado estable (temas 18–19) */
 .en-rtf{flex:1 1 100%;grid-template-columns:minmax(0,1fr);min-width:0}
 .en-rtf .en-tl{margin:0}
-.en-rtw{overflow-x:auto;max-width:100%;padding:2px 0 4px}
-.en-rtg{border-collapse:collapse}
+.en-rtw{overflow-x:auto;max-width:100%;padding:6px 0 4px}
+.en-rtg{border-collapse:collapse;width:auto}
 .en-rtg th{font:600 15px var(--f-mono);padding:4px 10px 4px 0;border-right:2px solid var(--ink);text-align:right;color:var(--ink);white-space:nowrap}
 .en-rtg td{padding:4px 5px;vertical-align:top}
 .en-rtg td:first-of-type{padding-left:10px}
@@ -393,3 +393,53 @@ html.ab-hide .en-p9{top:env(safe-area-inset-top,0px)}
 }
 @media (pointer:coarse){.en-inf{min-height:40px;min-width:40px}}
 @media (max-width:560px){.en-seg:not(.v){flex-wrap:wrap;max-width:100%}.en-seg:not(.v) button{min-width:40px}}
+/* v90 · tablas de Routh: solución dentro de la tabla y de dónde sale cada celda (entrenar/rtexp.js; también en el 1.er parcial) */
+.en-rtf,.pp-rt{--rx-p:#7c3aed;--rx-ps:#efe8ff;--rx-1:#0369a1;--rx-1s:#dff1fd;--rx-2:#be185d;--rx-2s:#fde6f1}
+:root[data-theme="dark"] :is(.en-rtf,.pp-rt){--rx-p:#c4a5ff;--rx-ps:#2d2147;--rx-1:#6cc9ff;--rx-1s:#10293a;--rx-2:#ff8cc6;--rx-2s:#3a1529}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.en-rtf,.pp-rt){--rx-p:#c4a5ff;--rx-ps:#2d2147;--rx-1:#6cc9ff;--rx-1s:#10293a;--rx-2:#ff8cc6;--rx-2s:#3a1529}}
+.en-rtg td,.pp-rtg td{position:relative}
+.en-rtg td[tabindex],.pp-rtg td[tabindex]{cursor:pointer}
+.en-rtg td[tabindex]:focus-visible,.pp-rtg td[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* lo correcto dentro de la celda */
+.rx-sv{display:block;text-align:center;color:var(--ok);font-size:.82em;line-height:1.15;margin-top:3px;white-space:nowrap}
+.rx-sv .katex{font-size:1.05em}
+td[data-sv="no"] input,td[data-sv="ed"] input{text-decoration:line-through 2px;text-decoration-color:var(--bad);color:var(--muted)}
+td[data-sv="vacio"] input{display:none}
+td[data-sv="vacio"] .rx-sv{margin:0;padding:7px 6px;min-width:4.4em;border:1.5px dashed var(--ok);border-radius:7px;background:var(--ok-soft);font-size:.9em}
+td[data-sv="arr"] .rx-sv,td[data-sv="ed"] .rx-sv{color:var(--muted)}
+/* celdas resaltadas: pivote, pareja 1, pareja 2, la elegida */
+:is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-1,.rx-2,.rx-row,.rx-sel){border-radius:8px}
+:is(.en-rtg,.pp-rtg) td.rx-row{background:var(--rx-ps)}
+:is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-d){background:var(--rx-ps);box-shadow:inset 0 0 0 2.5px var(--rx-p)}
+:is(.en-rtg,.pp-rtg) td.rx-1{background:var(--rx-1s);box-shadow:inset 0 0 0 2.5px var(--rx-1)}
+:is(.en-rtg,.pp-rtg) td.rx-2{background:var(--rx-2s);box-shadow:inset 0 0 0 2.5px var(--rx-2)}
+:is(.en-rtg,.pp-rtg) td.rx-sel{box-shadow:inset 0 0 0 3px var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+:is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-1,.rx-2,.rx-d) input{background:var(--surface)}
+:is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-1,.rx-2,.rx-d,.rx-sel)::after{position:absolute;top:-4px;right:1px;z-index:2;font:700 10px/14px var(--f-mono,monospace);padding:0 4px;border-radius:7px;color:#fff;pointer-events:none}
+:is(.en-rtg,.pp-rtg) td.rx-p::after{content:"÷ ①";background:var(--rx-p)}
+:is(.en-rtg,.pp-rtg) td.rx-1::after{content:"①";background:var(--rx-1)}
+:is(.en-rtg,.pp-rtg) td.rx-d::after{content:attr(data-rxb);background:var(--rx-p)}
+:is(.en-rtg,.pp-rtg) td.rx-2::after{content:"②";background:var(--rx-2)}
+:is(.en-rtg,.pp-rtg) td.rx-sel::after{content:"=";background:var(--ink);color:var(--surface)}
+:is(.en-rtg,.pp-rtg) td.rx-z::before{content:"0";display:grid;place-items:center;position:absolute;inset:0;font:600 15px var(--f-mono,monospace);color:var(--muted)}
+:root[data-theme="dark"] :is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-1,.rx-2,.rx-d)::after{color:#111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.en-rtg,.pp-rtg) td:is(.rx-p,.rx-1,.rx-2,.rx-d)::after{color:#111}}
+/* explicación debajo de la tabla */
+.rx-box{max-width:min(760px,100%);margin:6px 0 2px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;font-size:14px;line-height:1.5;min-width:0;overflow:hidden}
+.rx-box.on{border-color:color-mix(in srgb,var(--rx-p) 45%,var(--line))}
+.rx-box p{margin:.2em 0}
+.rx-box .katex-display{margin:.35em 0;text-align:left}
+.rx-box .katex-display>.katex{text-align:left}
+.rx-hint{color:var(--muted);font-size:13px}
+.rx-cp{color:var(--rx-p);font-weight:700}
+.rx-c1{color:var(--rx-1);font-weight:700}
+.rx-c2{color:var(--rx-2);font-weight:700}
+.rx-g1,.rx-g2{border:0}
+.rx-lin{font-family:var(--f-mono,monospace);font-size:13.5px;word-break:break-word}
+.rx-lin b{white-space:nowrap}
+.rx-eps{padding:4px 8px;border-radius:7px;background:var(--warn-soft)}
+@media (max-width:560px){
+  .rx-box{font-size:13.5px;padding:7px 9px}
+  .rx-box .katex-display .katex{font-size:1em}
+  .en-rtf.rx-sol .en-rtg input,.pp-rt.rx-sol .pp-rtg input{width:4.6em}
+}

@@ -196,7 +196,7 @@ const rhpol = {
   enun: (P, h) => `<p>Dado el polinomio característico</p>${h.tx(`${polyTeX(P.c, h)} = 0`, true)}<p>usa el criterio de Routh‑Hurwitz para decidir si el sistema es estable.</p>`,
   inc: [
     { k: 'a', q: () => 'Construye la tabla de Routh‑Hurwitz (escribe números o expresiones como <code>(3*5-6)/3</code>).',
-      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N } }],
+      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N, c: P.c } }],
       sol: P => ({ rt: tab1(P.c) }),
       how: (P, A, S, h) => solRouth(P.c, h) },
     { k: 'b', q: () => 'Lee la primera columna: ¿cuántos cambios de signo tiene?', f: [{ k: 'cs', l: 'Cambios de signo', abs: 0.01 }],
@@ -240,7 +240,7 @@ const rhlazo = {
       sol: P => Object.fromEntries(P.ch.map((v, i) => ['c' + i, v])),
       how: (P, A, S, h) => `<p>${h.tx('1+G=0')} ⇒ ${h.tx('D(s)+N(s)=0')}:</p>${h.tx(`${P.ex ? polyTeX(P.D, h) : P.p.map(fac).join('')} + ${P.A}${P.z != null ? fac(P.z) : ''} = ${polyTeX(P.ch, h)} = 0`, true)}${P.ex ? '' : `<p class="en-mut">Multiplica los factores: ${h.tx(`${P.p.map(fac).join('')} = ${polyTeX(P.D, h)}`)}.</p>`}` },
     { k: 'b', q: () => 'Construye la tabla de Routh con esos coeficientes.',
-      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N } }],
+      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N, c: P.ch } }],
       sol: (P, A) => { const c = P.ch.map((v, i) => (A['c' + i] != null ? A['c' + i] : v)); return { rt: tab1(c) || tab1(P.ch) }; },
       how: (P, A, S, h) => solRouth(P.ch, h) + (P.N === 3 ? `<p class="en-mut">Atajo para 3.<sup>er</sup> orden ${h.tx('s^3+a_2s^2+a_1s+a_0')}: es estable si todos los coeficientes son positivos y ${h.tx('a_2a_1>a_0')}: ${h.tx(`${h.n(P.ch[1])}\\cdot${h.n(P.ch[2])}=${h.n(P.ch[1] * P.ch[2])}\\ ${P.ch[1] * P.ch[2] > P.ch[3] ? '>' : '<'}\\ ${h.n(P.ch[3])}`)}.</p>` : '') },
     { k: 'c', q: () => 'Cambios de signo en la primera columna, raíces en el semiplano derecho y estabilidad.',
@@ -287,7 +287,7 @@ const rhk = {
     : `<p>Un sistema con retroalimentación unitaria negativa tiene</p>${h.tx(`G(s)=\\dfrac{K}{s${P.p.map(fac).join('')}}`, true)}<p>La ecuación característica ${h.tx('1+G(s)=0')} es ${h.tx(`${polyTeX(P.cf(0).slice(0, -1).concat(0), h)} + K = 0`)}.</p>`,
   inc: [
     { k: 'a', q: (P, h) => `Construye la tabla de Routh con ${h.tx('K')} como letra (por ejemplo <code>(${P.f === 1 ? P.a * P.b : 'b'}-K)/${P.f === 1 ? P.a : 'a'}</code>).`,
-      f: P => [{ k: 'rt', l: 'Tabla de Routh con K', rt: { N: P.N, K: true, ts: P.ts } }],
+      f: P => [{ k: 'rt', l: 'Tabla de Routh con K', rt: { N: P.N, K: true, ts: P.ts, c: P.cf('K') } }],
       sol: P => ({ rt: tabK(P.cf, P.ts) }),
       how: (P, A, S, h) => solK(P, h) },
     { k: 'b', q: (P, h) => `Para que no haya cambios de signo, toda la primera columna debe ser positiva. Escribe el rango de ${h.tx('K')} para que el sistema sea estable.`,
@@ -345,7 +345,7 @@ const rheps = {
   enun: (P, h) => `<p>Analiza la estabilidad del sistema con la ecuación característica</p>${h.tx(`${polyTeX(P.c, h)} = 0`, true)}<p>Al hacer la tabla aparece un <b>cero solo en la primera columna</b> (el resto de esa fila no es cero): cámbialo por ${h.tx('\\varepsilon')}, un número positivo muy pequeño, y sigue con las mismas fórmulas.</p>`,
   inc: [
     { k: 'a', q: (P, h) => `Construye la tabla. Escribe ${h.tx('\\varepsilon')} con el botón «Escribir ε» o como <code>eps</code> (por ejemplo <code>(6ε-7)/ε</code>).`,
-      f: P => [{ k: 'rt', l: 'Tabla de Routh con ε', rt: { N: P.N, eps: true } }],
+      f: P => [{ k: 'rt', l: 'Tabla de Routh con ε', rt: { N: P.N, eps: true, c: P.c } }],
       sol: P => ({ rt: tabE(P.c) }),
       how: (P, A, S, h) => { const T = routhSym(P.c);
         return `<p>Las filas salen como siempre hasta la fila ${h.tx(`s^{${P.N - P.er[0]}}`)}, cuyo primer elemento da 0 (y el resto no). Se cambia por ${h.tx('\\varepsilon')} y se sigue:</p>${tabH(T.map(R => R.map(v => RQ.tex(v, h))), P.N, h, { er: P.er, sg: P.sg })}<p class="en-mut">La última columna es el signo de cada elemento de la primera columna cuando ${h.tx('\\varepsilon\\to0^+')}.</p>`; } },
@@ -397,7 +397,7 @@ const rhzero = {
       how: (P, A, S, h) => { const a = P.aux.map((v, j) => (A['p' + j] != null ? A['p' + j] : v));
         return h.tx(`\\dfrac{dP}{ds}=${polyTeX(derP(a, P.pa), h)}`, true) + `<p>Coeficientes: ${Object.values(S).map(v => h.tx(h.n(v))).join(', ')}.</p>`; } },
     { k: 'd', q: (P, h) => `Tabla completa: en la fila ${h.tx(`s^{${P.N - P.zr}}`)} escribe los coeficientes de ${h.tx('dP/ds')} y sigue con las fórmulas.`,
-      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N, zr: P.zr } }],
+      f: P => [{ k: 'rt', l: 'Tabla de Routh', rt: { N: P.N, zr: P.zr, c: P.c } }],
       sol: P => ({ rt: tabZ(P.c) }),
       how: (P, A, S, h) => `${tabH(P.T.map(R => R.map(v => fr(v, h))), P.N, h, { zr: P.zr })}<p class="en-mut">La fila marcada es la de ${h.tx('dP/ds')}. Puedes dividir una fila entre un positivo (por ejemplo, la de ${h.tx('P(s)')} entre ${h.n(P.aux[0])}) sin cambiar el resultado.</p>` },
     { k: 'e', q: (P, h) => `Reparte las ${P.N} raíces: a la derecha, sobre ${h.tx('j\\omega')} y a la izquierda. ¿Cómo es el sistema?`,

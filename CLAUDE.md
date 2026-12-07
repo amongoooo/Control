@@ -1602,3 +1602,31 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
   ejercicios anteriores siguen al 100 % y con arrastre) y Playwright a 390 px (táctil, claro/oscuro) y 1440 px (oscuro): los 10 llenados en
   la interfaz (también K, ε con el botón y ∞) → todo ✓, soluciones sin errores de KaTeX ni desbordes, examen «Routh y error», repaso, Ruta;
   consola limpia.
+
+## Hecho (v90): tablas de Routh con la solución dentro de la tabla y de dónde sale cada celda
+
+- Pedido: en Entrenar (temas 18–19) y en el 1.er parcial, que «Ver solución» / terminar / entregar ponga lo correcto **dentro de la misma
+  tabla**, y que al tocar una celda calculada se resalten las celdas que se usan y se explique la cuenta con sus números y colores.
+- **Módulo común `entrenar/rtexp.js?v=1`** (lo importan `ui.js` y `parcial.js`): `symOf(c)` / `symRT(c)` = tabla simbólica con racionales
+  en una variable (`Q`, copia de `RQ` de rherr) a partir de los coeficientes (`'K'` donde va la ganancia); detecta sola el cero en la primera
+  columna (→ ε, `er`) y la fila de ceros (→ dP/ds de la fila de arriba, `zr`, `pa`); `info[r][j]` = `{raw}` (lo que da la fórmula) / `eps` /
+  `der` (exponente). TeX con `qT`: `\dfrac{2 - K}{2}`, `\dfrac{6\varepsilon - 7}{\varepsilon}`, fracciones exactas.
+  `solPaint(wrap, S, cells, tx)`: cada `td[data-cell]` lleva `data-sv` = ok (como está) · vacio (sin casilla, valor en verde en `span.rx-sv`,
+  `tabindex=0`) · no (lo tuyo tachado + lo correcto debajo) · arr (lo correcto debajo, en gris) · ed (lo editaste después); también pone `data-st`.
+  `explore(wrap, {S, full(), user()})`: `div.rx-box` (aria-live) después de `.en-rtw`/`.pp-rtw`. Clic/toque, foco o mouse (solo `pointerType
+  mouse`, vista previa; al salir vuelve a la elegida) sobre una celda: `.rx-sel` (etiqueta «=»), pivote `.rx-p` («÷ ①», primera celda de la fila
+  de arriba), pareja 1 `.rx-1` («①», dos filas arriba, una columna a la derecha) y pareja 2 `.rx-2` («②»); las que caen fuera de la fila son
+  `td.en-0/pp-0[data-cell0]` con un «0» fantasma (`.rx-z`). Fila de ceros: fila de arriba `.rx-row` y la celda de origen `.rx-d` («× n»),
+  con P(s), dP/ds y «(coef)·n». Celda ε: la cuenta da 0 y el aviso «el 0 se cambió por ε». Filas 0–1: «es un coeficiente de sᵏ».
+  `full` = con la solución abierta / terminado (`\htmlClass` de KaTeX con `trust` solo para `\htmlClass`; colores `.rx-cp/.rx-c1/.rx-c2`,
+  dos renglones: la fracción y «= resultado ≈ decimal»); `user` = práctica sin solución: resalta y escribe `[(a)(b) − (c)(d)] ÷ (a)` con
+  **tus** valores, sin resultado; examen sin entregar: nada. Teclado: ↑ ↓ siempre, ← → en el borde del texto (o en celdas de solo lectura),
+  Enter en una celda de solo lectura = elegirla.
+- Colores `--rx-p` (morado), `--rx-1` (azul), `--rx-2` (rosa) y sus `-s` suaves en `.en-rtf, .pp-rt`, con versión oscura; CSS «v90» al final
+  de `entrenar.css`. `.en-rtg{width:auto}` (antes se estiraba a todo lo ancho en computadora). ≤ 560 px con solución: casillas de 4.6em.
+- `rherr.js?v=2`: cada `rt` lleva `c` (coeficientes; en rhk `P.cf('K')`). `ejercicios.js?v=12`, `ui.js?v=13` (`mountRT`, `rtPaint` dentro de
+  `paintInc` y `showSol`), `entrenar.css?v=13`, `parcial.js?v=2` (`rtQ(q, g)` en `render`, `rerenderQ` y al final de `paintQ`; usa
+  `it.coef('K')`). index.html carga `ui.js?v=13`, `entrenar.css?v=13` y `parcial.js?v=2`. «Lo nuevo» del botón «i» actualizado.
+- Probado con Playwright a 390 px (iPhone 13, táctil, claro y oscuro) y 1440 px (claro y oscuro): rhpol, rhlazo, rhk, rheps y rhzero (caso de la
+  tarea y una variante), flechas + Enter, examen sin pistas y con la solución al terminar, y las 6 tablas del 1.er parcial (1, 2, 3, 7, E1 ε, E2 fila
+  de ceros) con «Ver solución»; sin errores de KaTeX ni de consola y sin deslizar de lado.
