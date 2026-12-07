@@ -1471,6 +1471,19 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
   de los 9 pasos» con «Ver PDF» en el visor `data-pdfv` y «Descargar PDF») en la tarjeta del inicio de Entrenar y en el formulario del final del
   ejercicio. **Si cambia `F9`, volver a correr el script y subir el PDF.** `ui.js?v=11` (importa `ejercicios.js?v=10`), `entrenar.css?v=11`.
 
+## Hecho (v87): pestaña «Comparar»
+
+- `<a href="#comparar">Comparar</a>` después de P7 (barra lateral: Practicar, ícono `IC.comparar`) → `section#comparar.page` con `div[data-cmp]`.
+  Código aparte en `comparar/comparar.js?v=1` (script clásico, se carga la primera vez con `__pageInit.comparar`; CSS dentro, clases `.cmp-*`).
+  **Al cambiar el archivo, subir su `?v=`.** Depuración: `document.querySelector('#comparar [data-cmp]').__cmp` y `window.LGDRComparar`.
+- 7 tipos (Ganancia, PI, Atraso, PD, Adelanto, PID, Adelanto‑atraso). Planta G(s) escrita a mano (factorizada o polinomios; lector propio con
+  multiplicación implícita y `^`; cancela polos/ceros iguales) + botones P1…P7. Parámetros del compensador editables y «Diseño automático»
+  (%OS; Tₛ ÷ n; Tₚ ×; error ÷): PD/adelanto por condición de ángulo en s_d, PI/atraso/PID/adelanto‑atraso re‑buscan K en el cruce de la recta de ζ
+  más cercano. «Caso del libro (Pn)» reproduce P1–P7 (45.53, 158.2, 44.64, 3.005/47.47, 25.54/476.2, 55.97/4.591, 9.609/0.0921/203.7).
+- Diagrama de bloques HTML (R → Σ → K → Gc → G → C, realimentación en SVG medido), un deslizador logarítmico de K (Kr/300…Kr·30, casilla
+  numérica) que mueve las dos funciones, LGDR (azul K·G, naranja K·Gc·G, recta de ζ, polos con la K) y respuesta al escalón o rampa (t final auto
+  o escrito), tabla de comparación. Ganancia = una sola línea. Estado en `localStorage['lgdr-comparar-v1']` (no se sincroniza).
+
 ## Otros artefactos del usuario (galería de claude.ai)
 
 - Sensor Hall en el eje de un go-kart — https://claude.ai/artifact/W9LNnTHcewwiSPFtzXuj5z
@@ -1526,14 +1539,14 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
   los empates: por eso las figuras no se achicaban); letra 12 px, figuras de 360 px, pasos de B y E en dos columnas, ruta en un renglón corrido
   y sin renglones en blanco. `guia.pdf`: 60 págs. (A 4, B 16, C 1, D 8, E ≈ 29).
 
-## Hecho (v87): pestaña «1.er parcial» (examen de competencia I, para la regularización)
+## Hecho (v88): pestaña «1.er parcial» (examen de competencia I, para la regularización)
 
 - Pedido: el usuario mandó fotos de su examen del primer parcial (Control, 12/sep/2025, 90 min: Parte I Routh‑Hurwitz 50 pts, Parte II
   error en estado estable 50 pts) y pidió un apartado para practicarlo: tablas de Routh para llenar, polos para dibujar/colocar, elegir el
   tipo de error e ingresar el valor. Luego pidió también los **casos especiales** de Routh (cero en la primera columna y fila de ceros).
   **No se copió el nombre del alumno de la foto.**
 - `<a href="#parcial1">1.er parcial</a>` después de Entrenar → `section#parcial1.page` con `div[data-pp]`; barra lateral: grupo «Repasar»,
-  ícono `IC.parcial1`. Script «v87» (después del de v66) carga `entrenar/entrenar.css?v=11` (plano s y casillas `.en-f`),
+  ícono `IC.parcial1`. Script «v88» (después del de v66) carga `entrenar/entrenar.css?v=11` (plano s y casillas `.en-f`),
   `entrenar/parcial.css?v=1` e `import('./entrenar/parcial.js?v=1')` la primera vez y llama `init(section)`. Depuración:
   `window.__lgdrParcial()` → `{ST, QS, gen, gradeQ, routh, routhX, routhSym, RQ, roots, render, QQ}`. **Al cambiar parcial.js/css, subir su `?v=`.**
 - Preguntas (las del examen; en `QS(P)`): 1 Routh de s⁴+3s³+5s²+6s+2 (tabla, cambios, ¿estable?, raíces a la derecha; extra: raíces en el

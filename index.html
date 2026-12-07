@@ -2197,6 +2197,7 @@ addEventListener('load',function(){if(!document.getElementById('sbar'))r.classLi
   <a href="#p5">P5 <small>Adelanto</small></a>
   <a href="#p6">P6 <small>PID</small></a>
   <a href="#p7">P7 <small>Adelanto‑atraso</small></a>
+  <a href="#comparar">Comparar</a>
   <a href="#preguntas">Preguntas</a>
   <a href="#entrenar">Entrenar</a>
   <a href="#parcial1">1.er parcial</a>
@@ -2241,11 +2242,12 @@ addEventListener('load',function(){if(!document.getElementById('sbar'))r.classLi
 <dialog class="sync ifd" id="infoDlg" aria-labelledby="infoTtl">
 <div class="sy-in">
   <div class="sy-hd"><h2 id="infoTtl">Laboratorio LGDR</h2><button type="button" class="abicon" data-if-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 20:59 (hora del centro de México)">v1.6.12.2059</span> <span class="if-vd" data-if-date></span></div>
+  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 21:02 (hora del centro de México)">v1.6.12.2102</span> <span class="if-vd" data-if-date></span></div>
   <p class="if-p">Control · Nise, capítulos 8 y 9: lugar geométrico de las raíces y diseño de compensadores. Teoría con evaluaciones, Simulador, las 7 prácticas (P1–P7) con banco de pruebas y resolución paso a paso, Preguntas, Entrenar, 1.er parcial y PDF.</p>
   <h3 class="if-h">Lo nuevo</h3>
   <ul class="if-l">
     <li><b>Pestaña «1.er parcial»</b> (examen de competencia I, para la regularización): las 8 preguntas del examen (Routh‑Hurwitz y error en estado estable) con tablas de Routh para llenar celda por celda, plano s para ubicar polos y ceros, botones para elegir el tipo del sistema y el tipo de error, y casillas para el valor (con ∞). Modo práctica (comprobar cada pregunta y ver la solución paso a paso) o simulacro de 90 minutos con calificación sobre 100; examen original o variantes con otros números.</li>
+    <li><b>Comparar</b> (en Practicar, después de P7): elige uno de los 7 tipos de diseño (ganancia, PI, atraso, PD, adelanto, PID o adelanto‑atraso), escribe tu planta G(s) y mira el diagrama de bloques, el LGDR y la respuesta de K·G(s) contra K·G<sub>c</sub>(s)·G(s) con la misma K (un deslizador mueve las dos). El compensador se escribe a mano o con «Diseño automático» (método del libro); cada tipo trae el caso de su práctica.</li>
     <li><b>Entrenar · modo completo «Los 9 pasos del LGDR»</b> (tema 17, tarjeta al inicio de Entrenar): ramas, simetría, tramos del eje real, inicio y término, asíntotas, ruptura y llegada, cruce con jω (Routh), ángulos de salida y llegada y calibración, de principio a fin con la planta de P1–P7 o variantes (también con polos o ceros complejos). Cada paso trae su regla plegada, una barra 1–9 fija arriba muestra cómo vas, y al final se dibuja el LGDR completo.</li>
     <li><b>∑ en cada fórmula de la Resolución paso a paso (P1–P7):</b> el botoncito «∑ n» junto al nombre de la fórmula abre el formulario en la sección n, con la fila resaltada y su «Desarrollo y ejemplo» abierto. En el celular ocupa la pantalla y «← Volver al paso» (o ✕) te regresa al mismo paso; en computadora queda como panel al lado.</li>
     <li><b>Entrenar en el celular:</b> en el examen de varios ejercicios, barra fija abajo (anterior · n de N · siguiente / entregar) a la mano del pulgar; botones más grandes, casillas alineadas, las fórmulas de las soluciones ya no se salen de la pantalla (se acomodan en renglones) y el problema completo de P2 y P3 ya no pide dos veces los polos de lazo cerrado.</li>
@@ -6330,6 +6332,11 @@ t = 0:0.001:30;
 figure; plot(t, t'-lsim(Tu,t,t), t, t'-lsim(Tf,t,t)); grid on
 legend('sin comp.','adelanto-atraso'); ylabel('e(t)')</pre></div><div class="bd" data-bd="p7"></div></details>
 </section>
+<!-- ===================== COMPARAR (v87) ===================== -->
+<section class="page" id="comparar" data-page hidden>
+  <div class="phead"><h2>Comparar</h2><span class="src">Elige el tipo de diseño, escribe tu planta y compara K·G(s) contra K·G<sub>c</sub>(s)·G(s) con la misma K</span></div>
+  <div data-cmp><p style="color:var(--muted)">Cargando…</p></div>
+</section>
 <!-- ===================== PREGUNTAS ===================== -->
 <section class="page" id="preguntas" data-page hidden>
   <div class="phead"><h2>Preguntas por tema</h2><span class="src">Para comprobar que dominas todo lo que pide la guía</span></div>
@@ -10012,6 +10019,7 @@ window.__lgdrMag={on:()=>on,list:()=>[...ALL].map(S=>({id:S.inp.id,marks:S.list.
     ruta:sv('<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18h7.3a3.2 3.2 0 0 0 0-6.4h-7a3.2 3.2 0 0 1 0-6.4h7.3"/>'),
     entrenar:sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
     parcial1:sv('<path d="M15 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M15 3v4h4"/><path d="m8.5 13 2 2 4-4.5"/>'),
+    comparar:sv('<path d="M3.5 18.5c3-1 4-10 8.5-10"/><path d="M3.5 15c4 0 5-9 9-9s5 7 8 7"/><path d="M3.5 20.5h17"/>'),
     pdf:sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6m-2.5-2.5L12 17l2.5-2.5"/>')
   };
   const LOCK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 10V8a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><rect x="5" y="10" width="14" height="11" rx="2.5"/></svg>';
@@ -16044,6 +16052,17 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
 })();
 </script>
 <script>
+/* ==== v87 · «Comparar»: K·G(s) contra K·Gc(s)·G(s) con la misma K. El código está en comparar/comparar.js
+   (se carga la primera vez que se abre #comparar). Estado en localStorage['lgdr-comparar-v1'] (solo este dispositivo). ==== */
+(()=>{
+  const PI=window.__pageInit=window.__pageInit||{}, prev=PI.comparar; let loading=null;
+  const load=()=>loading||(loading=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='comparar/comparar.js?v=1'; sc.onload=res; sc.onerror=()=>{ loading=null; rej(); }; document.head.appendChild(sc); }));
+  PI.comparar=()=>{ if(prev) prev(); const box=document.querySelector('#comparar [data-cmp]'); if(!box) return;
+    load().then(()=>{ const api=window.LGDRComparar.mount(box); api.redraw(); }).catch(()=>{ box.innerHTML='<p class="note">No se pudo cargar «Comparar». Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };
+  if(location.hash==='#comparar') PI.comparar();
+})();
+</script>
+<script>
 /* ==== v66 · «Entrenar» (etapa 1: pestaña, motor y guardado) ====
    El código está aparte (entrenar/ui.js, motor.js, ejercicios.js y entrenar.css, módulos ES) y se carga la primera vez que
    se abre #entrenar. Avance en localStorage['lgdr-entrena-v1'] (entra en la sincronización); intento en curso en
@@ -16061,7 +16080,7 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
 })();
 </script>
 <script>
-/* ==== v87 · «1.er parcial» (examen de competencia I: Routh‑Hurwitz y error en estado estable) ====
+/* ==== v88 · «1.er parcial» (examen de competencia I: Routh‑Hurwitz y error en estado estable) ====
    Código aparte (entrenar/parcial.js y parcial.css; usa plano.js, motor.js y entrenar.css de «Entrenar» y la calculadora de v62),
    cargado la primera vez que se abre #parcial1. Respuestas e historial en localStorage['lgdr-parcial1-v1'] (solo este dispositivo). */
 (()=>{
