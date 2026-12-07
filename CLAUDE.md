@@ -1525,3 +1525,39 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
 - PDF (`herramientas/pdf-guia.js`): la hoja de estilos del PDF ahora va al final del `<body>` (antes quedaba antes de la principal y perdía en
   los empates: por eso las figuras no se achicaban); letra 12 px, figuras de 360 px, pasos de B y E en dos columnas, ruta en un renglón corrido
   y sin renglones en blanco. `guia.pdf`: 60 págs. (A 4, B 16, C 1, D 8, E ≈ 29).
+
+## Hecho (v87): pestaña «1.er parcial» (examen de competencia I, para la regularización)
+
+- Pedido: el usuario mandó fotos de su examen del primer parcial (Control, 12/sep/2025, 90 min: Parte I Routh‑Hurwitz 50 pts, Parte II
+  error en estado estable 50 pts) y pidió un apartado para practicarlo: tablas de Routh para llenar, polos para dibujar/colocar, elegir el
+  tipo de error e ingresar el valor. Luego pidió también los **casos especiales** de Routh (cero en la primera columna y fila de ceros).
+  **No se copió el nombre del alumno de la foto.**
+- `<a href="#parcial1">1.er parcial</a>` después de Entrenar → `section#parcial1.page` con `div[data-pp]`; barra lateral: grupo «Repasar»,
+  ícono `IC.parcial1`. Script «v87» (después del de v66) carga `entrenar/entrenar.css?v=11` (plano s y casillas `.en-f`),
+  `entrenar/parcial.css?v=1` e `import('./entrenar/parcial.js?v=1')` la primera vez y llama `init(section)`. Depuración:
+  `window.__lgdrParcial()` → `{ST, QS, gen, gradeQ, routh, routhX, routhSym, RQ, roots, render, QQ}`. **Al cambiar parcial.js/css, subir su `?v=`.**
+- Preguntas (las del examen; en `QS(P)`): 1 Routh de s⁴+3s³+5s²+6s+2 (tabla, cambios, ¿estable?, raíces a la derecha; extra: raíces en el
+  plano) · 2 G = 10/(s³+6s²+11s+6): coeficientes de 1 + G = 0, tabla, estabilidad, raíces a la derecha · 3 s³+2s²+s+K: tabla con K
+  (celdas con expresiones en K, se evalúan en `TK` y en Kt), rango 0 < K < 2, primera columna con K = −1, cambios, ¿estable? (extra: ω y raíces)
+  · 4 explicación: 4 preguntas rápidas + texto + autoevaluación con respuesta modelo (`MODEL4`) · 5 G = 5/(s+5): plano (polos/ceros), tipo,
+  tipo de error/constante (botones), K_p y e(∞) (aceptan ∞) · 6 K/[s(s+2)]: plano, tipo, K_v = K/2 y e = 2/K (con K), cómo afecta K, e con K = 10,
+  K para e = 0.05 · 7 10(s+1)/[s(s+2)(s+3)]: plano, tipo, K_a = 0, e = ∞ (extra: Routh del lazo cerrado) · 8 tabla tipo × entrada (0 / finito / ∞),
+  fórmulas, texto + autoevaluación (`MODEL8`). Puntos 10/15/15/10/10/15/15/10 (pesos `w` por casilla).
+- **Extras (solo en modo práctica, no cuentan en los 100):** E1 cero en la primera columna (Nise ej. 6.2, s⁵+2s⁴+3s³+6s²+5s+3): celdas con ε
+  (botón «Escribir ε» o `eps`; se evalúa en `EPS`), signos con ε → 0⁺ (selects +/−), cambios, raíces a la derecha; solución con la tabla
+  simbólica en ε (`routhSym`, racionales `RQ` con m. c. d. de polinomios). E2 fila de ceros (Nise ej. 6.4, s⁵+7s⁴+6s³+42s²+8s+56): qué fila,
+  P(s) y dP/ds (vale multiplicados por un positivo), tabla con la derivada en la fila de ceros, raíces derecha/jω/izquierda, «marginalmente estable».
+  `routhX(c, eps)` hace la tabla con los dos casos especiales.
+- Variantes (`gen(seed)`, semilla > 0): mismos tipos de preguntas con otros números (1: estable o no mitad y mitad; 2: A por abajo/arriba del
+  límite; 3: a, b y Kt; 5: 1 o 2 polos; 6: a, K y meta; 7: tipo 0/1/2 y entrada al azar con lazo cerrado estable; E1: 4.º o 5.º orden con a₂ = a₄a₃;
+  E2: (s+c)(s²+ω²), (s+c)(s²−α²) o (s+c)(s²+α²)(s²+β²)).
+- Calificación con arrastre: celdas de Routh calculadas con tus filas de arriba (o tus coeficientes), cambios/estabilidad con tu primera
+  columna, e(∞) con tu constante y tipo de error, dP/ds con tu P(s). Una fila × positivo vale (si tiene ≥ 2 celdas o depende de K/ε).
+- Modos: práctica («Comprobar», «Ver solución», «Borrar» por pregunta; «Comprobar todo») y simulacro de 90 min (sin calificar hasta
+  «Entregar» con dos toques; se entrega solo al acabarse el tiempo; el reloj solo corre con la pestaña a la vista; calculadora Sí/No).
+  Resultados sobre 100 con tabla por pregunta; historial de simulacros. Estado en `localStorage['lgdr-parcial1-v1']` (no se sincroniza).
+- Calculadora (v62): `EN()` trata `#parcial1` como `#entrenar` (casillas `input[data-ans]`, planos `.en-pl`, «→ Respuesta», «→ las n raíces»);
+  el botón sale con `html.pp-cc` (práctica, o simulacro con calculadora). Botón «Calculadora: Ecuación · grado n» en los planos.
+- Probado (Playwright, archivos servidos con `page.route`, sin servidor HTTP): original y 200 variantes con respuestas correctas → 100/100 y
+  E1/E2 10/10; arrastre (Routh, coeficientes, error, P(s)); flujo en 390 px (táctil) y 1280 px (oscuro): llenar tabla, plano tocando,
+  Ecuación → raíces, ∞, ε, soluciones sin errores de KaTeX ni desbordes, simulacro y entrega; Resumen/Entrenar/Teoría/P1/PDF sin errores.
