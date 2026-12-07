@@ -120,12 +120,12 @@ const E = [
 { sec: 'fxs13', row: 4, ej: { lab: 'Ejemplo de 4.º orden · P2 con PI', b: [
   '$$b_1=\\frac{a_{n-1}a_{n-2}-a_n a_{n-3}}{a_{n-1}}\\qquad b_2=\\frac{a_{n-1}a_{n-4}-a_n a_{n-5}}{a_{n-1}}\\qquad c_1=\\frac{b_1a_{n-3}-a_{n-1}b_2}{b_1}$$',
   '$s(s+1)(s+2)(s+10)+K(s+0.1)=s^4+13s^3+32s^2+(20+K)s+0.1K$:',
-  '$$\\def\\arraystretch{1.7}\\begin{array}{c|ccc} s^4 & 1 & 32 & 0.1K\\\\ s^3 & 13 & 20+K & \\\\ s^2 & \\dfrac{396-K}{13} & 0.1K & \\\\ s^1 & c_1 & & \\\\ s^0 & 0.1K & & \\end{array}$$',
+  '$$\\def\\arraystretch{1.7}\\begin{array}{c|ccc} s^4 & 1 & 32 & 0.1K\\\\ s^3 & 13 & 20+K & 0\\\\ s^2 & \\dfrac{396-K}{13} & 0.1K & 0\\\\ s^1 & c_1 & 0 & 0\\\\ s^0 & 0.1K & 0 & 0\\end{array}$$',
   '$$b_1=\\frac{13\\cdot32-1\\cdot(20+K)}{13}=\\frac{396-K}{13}\\qquad c_1=\\frac{(396-K)(20+K)-16.9K}{396-K}$$',
   '$$\\begin{aligned}&c_1>0:\\ -K^2+359.1K+7920>0\\\\ &\\Rightarrow\\ 0<K<379.95\\end{aligned}$$' ] } },
 { sec: 'fxs13', row: 6, ej: { lab: 'Ejemplo con variables', b: [
   '$s^4+s^3+2s^2+2s+3$: la fila $s^2$ empieza en $\\dfrac{1\\cdot2-1\\cdot2}{1}=0$ (pero no es toda cero) → se cambia por $\\varepsilon$:',
-  '$$\\def\\arraystretch{1.5}\\begin{array}{c|ccc|c} s^4 & 1 & 2 & 3 & +\\\\ s^3 & 1 & 2 & & +\\\\ s^2 & \\varepsilon & 3 & & +\\\\ s^1 & 2-\\dfrac{3}{\\varepsilon} & & & -\\\\ s^0 & 3 & & & +\\end{array}$$',
+  '$$\\def\\arraystretch{1.5}\\begin{array}{c|ccc|c} s^4 & 1 & 2 & 3 & +\\\\ s^3 & 1 & 2 & 0 & +\\\\ s^2 & \\varepsilon & 3 & 0 & +\\\\ s^1 & 2-\\dfrac{3}{\\varepsilon} & 0 & 0 & -\\\\ s^0 & 3 & 0 & 0 & +\\end{array}$$',
   'Con $\\varepsilon\\to0^+$, $2-3/\\varepsilon$ es muy negativo: hay 2 cambios de signo ($+\\to-\\to+$) → 2 polos en el semiplano derecho.' ] } },
 { sec: 'fxs13', row: 7, ej: { lab: 'Ejemplo · P1 en K crítica (K = 480)', b: [
   '$s^3+12s^2+44s+528$: la fila $s^1=\\dfrac{12\\cdot44-528}{12}=0$ queda toda en cero.',

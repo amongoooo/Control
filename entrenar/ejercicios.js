@@ -16,7 +16,7 @@
    h = {tx(TeX, display), n(número) → TeX, f(número) → texto}.
    v89: temas 18 (Routh‑Hurwitz) y 19 (error en estado estable) en entrenar/rherr.js (como el 1.er parcial).
    ===================================================================================================== */
-import { TEMAS_RH, EJ_RH } from './rherr.js?v=2';
+import { TEMAS_RH, EJ_RH, RHX } from './rherr.js?v=3';
 
 export const TEMAS = [
   { n: 1,  t: 'Polos, ceros y tipo en el plano s', e: 4 },
@@ -36,7 +36,8 @@ export const TEMAS = [
   { n: 15, t: 'Simulink', e: 5 },
   { n: 16, t: 'Problema completo', e: 6 },
   { n: 17, t: 'Trazo del LGDR: los 9 pasos', e: 7 },
-  ...TEMAS_RH
+  ...TEMAS_RH,
+  { n: 20, t: 'Comparación de polos (Tₛ, Tₚ, %OS, ωₙ)', e: 9 }
 ];
 
 /* ------------------------------------------------------------------ utilidades */
@@ -49,6 +50,10 @@ const den = ps => ps.map(fac).join('');
 const GTeX = (P, k) => `G(s) = \\dfrac{${k || 'K'}${(P.z || []).map(fac).join('')}}{${den(P.p)}}`;
 /* coeficientes de Π(s + p) (mayor a menor) */
 function polyOf(ps){ let c = [1]; ps.forEach(p => { const n = c.concat(0); for (let i = 0; i < c.length; i++) n[i + 1] += c[i] * p; c = n; }); return c; }
+/* v92 · tabla de Routh con K (casilla rt del motor, como los temas 18–19): KV = valores de K para calificar; rtC = coeficientes para
+   la explicación de cada celda (rtexp.js): número, o [b, a] = b·K + a */
+const KV = [0.61, 3.7, 41.3, 233];
+const rtC = (d, n) => d.map((v, i) => { const m = n[i - (d.length - n.length)] || 0; return m ? [m, v] : v; });
 /* polos de la planta para las variantes: 3 enteros distintos (sin repetir la tarea) */
 function plant(r, tarea, opt){
   opt = opt || {};
@@ -95,11 +100,17 @@ const routh = {
       f: [{ k: 'a2', l: 'a<sub>2</sub>' }, { k: 'a1', l: 'a<sub>1</sub>' }, { k: 'a0', l: 'a<sub>0</sub>' }],
       sol: P => ({ a2: P.c[1], a1: P.c[2], a0: P.c[3] }),
       how: (P, A, S, h) => `<p>Multiplica el denominador y súmale K:</p>${h.tx(`\\begin{aligned}&${den(P.p)} + K \\\\ &= s^3 + ${h.n(S.a2)}s^2 + ${h.n(S.a1)}s + ${h.n(S.a0)} + K\\end{aligned}`, true)}` },
-    { k: 'b', q: () => 'La fila s¹ del arreglo se anula en la ganancia crítica: ¿cuánto vale K<sub>crít</sub>?', f: [{ k: 'kc', l: 'K<sub>crít</sub>' }],
+    { k: 'b', q: (P, h) => `Arma el arreglo de Routh de ${h.tx('s^3 + a_2 s^2 + a_1 s + (a_0 + K) = 0')} con tus coeficientes. Cada celda puede llevar K (por ejemplo <code>48+K</code> o <code>(528-48-K)/12</code>) y donde el arreglo lleva cero escribe <b>0</b>.`,
+      f: P => [{ k: 'rt', l: 'Tabla de Routh con K', rt: { N: 3, K: true, ts: KV, c: rtC(P.c, [1]) } }],
+      sol: (P, A) => { const a2 = A.a2 != null ? A.a2 : P.c[1], a1 = A.a1 != null ? A.a1 : P.c[2], a0 = A.a0 != null ? A.a0 : P.c[3];
+        return { rt: RHX.tabK(K => [1, a2, a1, a0 + K], KV) }; },
+      how: (P, A, S, h) => { const a2 = A.a2 != null ? A.a2 : P.c[1], a1 = A.a1 != null ? A.a1 : P.c[2], a0 = A.a0 != null ? A.a0 : P.c[3];
+        return `<p>Las dos primeras filas son los coeficientes alternados (${h.tx('s^3')}: 1 y ${h.tx('a_1')}; ${h.tx('s^2')}: ${h.tx('a_2')} y ${h.tx('a_0 + K')}). Cada fila nueva sale de las dos de arriba:</p>${h.tx(`b_1 = \\dfrac{a_2 a_1 - 1\\cdot(a_0+K)}{a_2},\\qquad b_2 = \\dfrac{a_2\\cdot 0 - 1\\cdot 0}{a_2} = 0,\\qquad c_1 = \\dfrac{b_1(a_0+K) - a_2\\cdot 0}{b_1} = a_0+K`, true)}${h.tx(`\\def\\arraystretch{1.45}\\begin{array}{c|cc} s^3 & 1 & ${h.n(a1)} \\\\ s^2 & ${h.n(a2)} & ${h.n(a0)}+K \\\\ s^1 & \\dfrac{${h.n(a2)}\\cdot${h.n(a1)} - (${h.n(a0)}+K)}{${h.n(a2)}} & 0 \\\\ s^0 & ${h.n(a0)}+K & 0 \\end{array}`, true)}<p>Grado 3 → ${h.tx('\\lceil 4/2 \\rceil = 2')} columnas. Las celdas que no tienen pareja arriba valen <b>0</b>. (Si multiplicas una fila entera por un número positivo, también se acepta: no cambia los signos.)</p>`; } },
+    { k: 'c', q: () => 'La fila s¹ del arreglo se anula en la ganancia crítica: ¿cuánto vale K<sub>crít</sub>?', f: [{ k: 'kc', l: 'K<sub>crít</sub>' }],
       sol: (P, A) => ({ kc: (A.a2 != null ? A.a2 : P.c[1]) * (A.a1 != null ? A.a1 : P.c[2]) - (A.a0 != null ? A.a0 : P.c[3]) }),
       how: (P, A, S, h) => { const a2 = A.a2 != null ? A.a2 : P.c[1], a1 = A.a1 != null ? A.a1 : P.c[2], a0 = A.a0 != null ? A.a0 : P.c[3];
-        return `<p>Arreglo de Routh:</p>${h.tx(`\\begin{array}{c|cc} s^3 & 1 & ${h.n(a1)} \\\\ s^2 & ${h.n(a2)} & ${h.n(a0)}+K \\\\ s^1 & \\dfrac{${h.n(a2)}\\cdot${h.n(a1)} - (${h.n(a0)}+K)}{${h.n(a2)}} & \\\\ s^0 & ${h.n(a0)}+K & \\end{array}`, true)}<p>La fila s¹ se hace cero cuando</p>${h.tx(`K_{crít} = ${h.n(a2)}\\cdot${h.n(a1)} - ${h.n(a0)} = ${h.n(S.kc)}`, true)}<p>Estable para ${h.tx(`${h.n(-a0)} < K < ${h.n(S.kc)}`)} (con K &gt; 0: ${h.tx(`0 < K < ${h.n(S.kc)}`)}).</p>`; } },
-    { k: 'c', q: (P, h) => `Con K = K<sub>crít</sub>, la fila s² da el polinomio auxiliar. ¿A qué frecuencia ω cruza el LGDR el eje ${h.tx('j\\omega')}?`, f: [{ k: 'w', l: 'ω', u: 'rad/s' }],
+        return `<p>Arreglo de Routh:</p>${h.tx(`\\def\\arraystretch{1.45}\\begin{array}{c|cc} s^3 & 1 & ${h.n(a1)} \\\\ s^2 & ${h.n(a2)} & ${h.n(a0)}+K \\\\ s^1 & \\dfrac{${h.n(a2)}\\cdot${h.n(a1)} - (${h.n(a0)}+K)}{${h.n(a2)}} & 0 \\\\ s^0 & ${h.n(a0)}+K & 0 \\end{array}`, true)}<p>La fila s¹ se hace cero cuando</p>${h.tx(`K_{crít} = ${h.n(a2)}\\cdot${h.n(a1)} - ${h.n(a0)} = ${h.n(S.kc)}`, true)}<p>Estable para ${h.tx(`${h.n(-a0)} < K < ${h.n(S.kc)}`)} (con K &gt; 0: ${h.tx(`0 < K < ${h.n(S.kc)}`)}).</p>`; } },
+    { k: 'd', q: (P, h) => `Con K = K<sub>crít</sub>, la fila s² da el polinomio auxiliar. ¿A qué frecuencia ω cruza el LGDR el eje ${h.tx('j\\omega')}?`, f: [{ k: 'w', l: 'ω', u: 'rad/s' }],
       sol: (P, A) => { const a2 = A.a2 != null ? A.a2 : P.c[1], a0 = A.a0 != null ? A.a0 : P.c[3], kc = A.kc != null ? A.kc : P.c[1] * P.c[2] - P.c[3]; return { w: Math.sqrt(Math.max(0, (a0 + kc) / a2)) }; },
       how: (P, A, S, h) => { const a2 = A.a2 != null ? A.a2 : P.c[1], a0 = A.a0 != null ? A.a0 : P.c[3], kc = A.kc != null ? A.kc : P.c[1] * P.c[2] - P.c[3];
         return `${h.tx(`${h.n(a2)}s^2 + (${h.n(a0)} + ${h.n(kc)}) = 0 \\;\\Rightarrow\\; s = \\pm j\\sqrt{\\dfrac{${h.n(a0 + kc)}}{${h.n(a2)}}} = \\pm j\\,${h.n(S.w)}`, true)}`; } }
@@ -1607,7 +1618,11 @@ function inc9(P){
     sol: (P, A) => { let xs = P.rr.map((x, i) => +A['on6_' + i] === 1 ? A['rr6_' + i] : null).filter(x => x != null); if (xs.length !== P.rb.length) xs = P.rb;
       const o = { _x: xs }, e = 1e-3; xs.forEach((x, i) => { const Kx = K9(P, x); o['kb6_' + i] = Math.abs(Kx); o['ty6_' + i] = Kx >= Math.max(K9(P, x - e), K9(P, x + e)) ? 1 : 2; }); return o; },
     how: (P, A, S, h) => S._x.map((x, i) => `${h.tx(`K_{b${S._x.length > 1 ? i + 1 : ''}} = \\left|\\dfrac{D(${h.n(x)})}{N(${h.n(x)})}\\right| = \\left|\\dfrac{${h.n(peval(P.D, x))}}{${h.n(peval(P.N, x))}}\\right| = ${h.n(S['kb6_' + i])}`, true)}<p>Sobre ese tramo, ${h.tx('K(\\sigma) = -D(\\sigma)/N(\\sigma)')} tiene un <b>${S['ty6_' + i] === 1 ? 'máximo' : 'mínimo'}</b> en ${h.f(x)}: ${S['ty6_' + i] === 1 ? `las dos ramas que vienen de los polos del tramo chocan ahí y <b>salen</b> del eje real (para ${h.tx(`K > ${h.n(S['kb6_' + i])}`)} son complejas)` : 'dos ramas complejas <b>llegan</b> al eje real ahí y luego siguen por el tramo hacia el cero o hacia −∞'}.</p>`).join('') });
-  /* 7 · cruce con jω */
+  /* 7 · cruce con jω: primero el arreglo completo con K (v87) */
+  if (P.cr.deg === 2 || P.cr.deg === 3) add(7, { q: (P, h) => `Arma el arreglo de Routh de ${h.tx(`${polyTeX(P.D, h)} + K${P.m ? `(${polyTeX(P.N, h)})` : ''} = 0`)} con K como variable (por ejemplo <code>44+K</code>). Pon <b>0</b> donde el arreglo lleva cero.`,
+    f: () => [{ k: 'rt7', l: 'Tabla de Routh con K', rt: { N: P.cr.deg, K: true, ts: KV, c: rtC(P.D, P.N) } }],
+    sol: P => ({ rt7: RHX.tabK(K => padd(P.D, pscale(P.N, K)), KV) }),
+    how: (P, A, S, h) => `<p>Grado ${P.cr.deg} → ${h.tx(`\\lceil ${P.cr.deg + 1}/2 \\rceil = 2`)} columnas. Las dos primeras filas son los coeficientes de ${h.tx('D(s) + K\\,N(s)')} alternados; cada fila nueva sale de las dos de arriba y las celdas sin pareja valen 0.</p>` });
   add(7, { q: (P, h) => `Ecuación característica: ${h.tx(`${polyTeX(P.D, h)} + K${P.m ? `(${polyTeX(P.N, h)})` : ''} = 0`)}. Con Routh, ¿el LGDR cruza el eje ${h.tx('j\\omega')} para alguna ${h.tx('K > 0')}?`,
     f: [{ k: 'cr7', l: '¿Cruza el eje jω?', ch: [{ v: 1, l: 'Sí' }, { v: 0, l: 'No: estable ∀K > 0' }] }],
     sol: P => ({ cr7: P.cr.K ? 1 : 0 }),
@@ -1661,7 +1676,7 @@ function routh9(P, h){
   if (c.deg === 3) {
     const a2 = cK(d[1], N[1]), a1 = cK(d[2], N[2]), a0 = cK(d[3], N[3]);
     const eq = c.A ? `${h.n(c.A)}K^2 ${c.B < 0 ? '-' : '+'} ${h.n(Math.abs(c.B))}K ${c.C < 0 ? '-' : '+'} ${h.n(Math.abs(c.C))} = 0` : `${h.n(c.B)}K ${c.C < 0 ? '-' : '+'} ${h.n(Math.abs(c.C))} = 0`;
-    return `${h.tx(`\\begin{array}{c|cc} s^3 & 1 & ${a1} \\\\ s^2 & ${a2} & ${a0} \\\\ s^1 & \\dfrac{(${a2})(${a1}) - (${a0})}{${a2}} & \\\\ s^0 & ${a0} & \\end{array}`, true)}<p>La fila s¹ se anula cuando ${h.tx('a_2 a_1 - a_0 = 0')}:</p>${h.tx(eq, true)}<p>${c.K ? `La menor raíz positiva es ${h.tx(`K_{crít} = ${h.n(c.K)}`)}: ahí la primera columna cambia de signo y el LGDR <b>cruza</b> el eje ${h.tx('j\\omega')}. Fila s²: ${h.tx(`(${a2})s^2 + (${a0}) = 0 \\Rightarrow s = \\pm j${h.n(c.w)}`)}.` : `No tiene raíz positiva (con ${h.tx('K > 0')} la primera columna es siempre positiva): el LGDR <b>no cruza</b> el eje ${h.tx('j\\omega')} y el sistema es estable para toda ${h.tx('K > 0')}.`}</p>`;
+    return `${h.tx(`\\def\\arraystretch{1.45}\\begin{array}{c|cc} s^3 & 1 & ${a1} \\\\ s^2 & ${a2} & ${a0} \\\\ s^1 & \\dfrac{(${a2})(${a1}) - (${a0})}{${a2}} & 0 \\\\ s^0 & ${a0} & 0 \\end{array}`, true)}<p>La fila s¹ se anula cuando ${h.tx('a_2 a_1 - a_0 = 0')}:</p>${h.tx(eq, true)}<p>${c.K ? `La menor raíz positiva es ${h.tx(`K_{crít} = ${h.n(c.K)}`)}: ahí la primera columna cambia de signo y el LGDR <b>cruza</b> el eje ${h.tx('j\\omega')}. Fila s²: ${h.tx(`(${a2})s^2 + (${a0}) = 0 \\Rightarrow s = \\pm j${h.n(c.w)}`)}.` : `No tiene raíz positiva (con ${h.tx('K > 0')} la primera columna es siempre positiva): el LGDR <b>no cruza</b> el eje ${h.tx('j\\omega')} y el sistema es estable para toda ${h.tx('K > 0')}.`}</p>`;
   }
   if (c.deg === 2) return `<p>${h.tx(`s^2 + ${cK(d[1], N[1])}\\,s + ${cK(d[2], N[2])} = 0`)}: en un polinomio de 2.º orden basta con que los coeficientes sean positivos. ${c.K ? `El de s se anula en ${h.tx(`K = ${h.n(c.K)}`)}: ahí cruza en ${h.tx(`\\pm j${h.n(c.w)}`)}.` : `Con ${h.tx('K > 0')} todos son positivos: <b>no cruza</b>, estable ∀K &gt; 0 (las ramas suben paralelas al eje ${h.tx('j\\omega')}).`}</p>`;
   return '';
@@ -1715,7 +1730,7 @@ const F9 = [
     '\\dfrac{d^2K}{d\\sigma^2} < 0 \\;(\\text{máximo}) \\Rightarrow \\text{ruptura} \\qquad \\dfrac{d^2K}{d\\sigma^2} > 0 \\;(\\text{mínimo}) \\Rightarrow \\text{llegada}']],
   ['Paso 7 · Cruce con jω (Routh)', [
     's^3 + a_2 s^2 + a_1 s + a_0 = 0, \\qquad a_i = d_i + n_i K',
-    '\\begin{array}{c|cc} s^3 & 1 & a_1 \\\\ s^2 & a_2 & a_0 \\\\ s^1 & b_1 & \\\\ s^0 & a_0 & \\end{array}',
+    '\\def\\arraystretch{1.45}\\begin{array}{c|cc} s^3 & 1 & a_1 \\\\ s^2 & a_2 & a_0 \\\\ s^1 & b_1 & 0 \\\\ s^0 & a_0 & 0 \\end{array}',
     'b_1 = \\dfrac{a_2 a_1 - a_0}{a_2}',
     'b_1 = 0 \\;\\Rightarrow\\; a_2 a_1 = a_0',
     'N = 1: \\quad K_{crít} = d_2 d_1 - d_0',
@@ -1772,7 +1787,270 @@ const lgdr9 = {
   incOf: P => inc9(P)
 };
 
+/* ================================================================== tema 18 · comparación de polos (v87)
+   Dos ejercicios con pares de polos complejos de 2.º orden, s = −σ ± jω_d:
+     · compara: se muestran 2 o 3 pares (A, B, C) y se pide cómo se movió el polo (qué se modificó y qué se quedó igual),
+       cuál se asienta antes, cuál llega antes al pico, cuál tiene más sobrepaso, y σ, ω_d, ζ, ω_n, T_s, T_p y %OS de cada uno.
+       Caso de la tarea = par dominante sin compensar (A) contra compensado (B) de la práctica 1…7 (P1: K de diseño contra K ajustada).
+     · ubica: polo de partida + lo que debe cambiar («la mitad de T_s con el mismo %OS»…) → σ y ω_d nuevos, el polo en el plano s
+       y su T_s, T_p y %OS (con arrastre). Caso de la tarea = punto de diseño de P4–P7.
+   Las letras de los incisos no cambian entre variantes (el inciso e) solo existe con tres sistemas), así el repaso de errores
+   puede marcar los incisos fallados (stableK). */
+const SNM = ['A', 'B', 'C'];
+const r4c = v => Math.round(v * 1e4) / 1e4;
+const relD = (a, b) => Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), 1e-9);
+/* todo lo de un par s = −σ ± jω_d (2.º orden) */
+function met2(s){
+  const wn = Math.hypot(s.sg, s.wd), z = s.sg / wn;
+  return Object.assign(s, { wn, z, th: Math.acos(z) * DEG, ts: 4 / s.sg, tp: Math.PI / s.wd, os: 100 * Math.exp(-Math.PI * s.sg / s.wd) });
+}
+/* cómo se movió el polo de A a B: sg = horizontal (cambia σ, mismo ω_d) · wd = vertical (cambia ω_d, mismo σ) · z = sobre el círculo
+   (cambia θ, mismo ω_n) · wn = sobre la recta de ζ (cambia ω_n, mismo ζ) · lg = diagonal (cambian σ y ω_d, nada igual) */
+function mvOf(A, B){
+  const e = 2e-3;
+  if (relD(A.sg, B.sg) < e) return 'wd';
+  if (relD(A.wd, B.wd) < e) return 'sg';
+  if (relD(A.z, B.z) < e) return 'wn';
+  if (relD(A.wn, B.wn) < e) return 'z';
+  return 'lg';
+}
+const MVV = { sg: 1, wd: 2, z: 3, wn: 4, lg: 5 };            // «qué se modificó»
+const EQV = { sg: 2, wd: 1, z: 4, wn: 3, lg: 5 };            // «qué se quedó igual»
+const EQK = { sg: 'wd', wd: 'sg', z: 'wn', wn: 'z', lg: '' };  // lo que se queda igual, como elemento de la figura
+const CH_MV = [{ v: 1, l: 'T<sub>s</sub>: cambió σ (se movió en horizontal)' }, { v: 2, l: 'T<sub>p</sub>: cambió ω<sub>d</sub> (se movió en vertical)' },
+  { v: 3, l: 'ζ y %OS: cambió el ángulo θ (sobre el círculo de ω<sub>n</sub>)' }, { v: 4, l: 'ω<sub>n</sub>: cambió la distancia al origen (sobre la recta de ζ)' },
+  { v: 5, l: 'Varias a la vez: cambiaron σ y ω<sub>d</sub> (en diagonal)' }];
+const CH_EQ = [{ v: 1, l: 'T<sub>s</sub> (mismo σ)' }, { v: 2, l: 'T<sub>p</sub> (mismo ω<sub>d</sub>)' }, { v: 3, l: '%OS (mismo ζ)' }, { v: 4, l: 'ω<sub>n</sub>' }, { v: 5, l: 'Nada' }];
+const MVTXT = {
+  sg: 'se movió en <b>horizontal</b>: cambió σ (la parte real), así que cambia T<sub>s</sub>; ω<sub>d</sub> es la misma, así que <b>T<sub>p</sub> se queda igual</b> (también cambian ζ, %OS y ω<sub>n</sub>, pero como consecuencia)',
+  wd: 'se movió en <b>vertical</b>: cambió ω<sub>d</sub> (la parte imaginaria), así que cambia T<sub>p</sub>; σ es la misma, así que <b>T<sub>s</sub> se queda igual</b> (también cambian ζ, %OS y ω<sub>n</sub>)',
+  z: 'se movió <b>sobre el círculo</b> de radio ω<sub>n</sub>: cambió el ángulo θ, así que cambian ζ y %OS; <b>ω<sub>n</sub> se queda igual</b> (también cambian σ y ω<sub>d</sub>)',
+  wn: 'se movió <b>sobre la recta de ζ</b> (radial): cambió la distancia ω<sub>n</sub>; el ángulo θ es el mismo, así que <b>ζ y %OS se quedan iguales</b> (σ y ω<sub>d</sub> cambian en la misma proporción: T<sub>s</sub> y T<sub>p</sub> se dividen entre el mismo número)',
+  lg: 'se movió <b>en diagonal</b> (sobre el LGDR, al cambiar K): cambian σ y ω<sub>d</sub> sin guardar ninguna proporción, así que <b>no se queda igual</b> ni T<sub>s</sub>, ni T<sub>p</sub>, ni %OS, ni ω<sub>n</sub>'
+};
+/* ¿cuál es el mejor (menor si lo = 1, mayor si no)? → 1, 2, 3 (A, B, C) o 0 si todos son iguales; null si hay empate parcial */
+function best2(S, k, lo){
+  const v = S.map(s => s[k]), b = lo ? Math.min(...v) : Math.max(...v), at = v.map((x, i) => relD(x, b) < 3e-3 ? i + 1 : 0).filter(Boolean);
+  if (at.length === S.length) return 0;
+  return at.length === 1 ? at[0] : null;
+}
+/* ¿las diferencias se ven? (iguales a ±0.3 % o distintas por 5 % o más) */
+const clear2 = (S, ks) => ks.every(k => S.every((a, i) => S.every((b, j) => j <= i || relD(a[k], b[k]) < 3e-3 || relD(a[k], b[k]) >= 0.05)));
+const okPair = s => s.sg >= 0.3 && s.sg <= 30 && s.wd >= 0.4 && s.wd <= 30 && s.os >= 0.5 && s.os <= 75;
+const FAC = [0.5, 0.6, 0.75, 1.5, 2, 2.5, 3];
+/* B a partir de A con un movimiento */
+function move2(r, A, t){
+  const f = r.pick(FAC);
+  if (t === 'sg') return { sg: r4c(A.sg * f), wd: A.wd };
+  if (t === 'wd') return { sg: A.sg, wd: r4c(A.wd * f) };
+  if (t === 'wn') return { sg: r4c(A.sg * f), wd: r4c(A.wd * f) };
+  const th = A.th + r.pick([-1, 1]) * r.int(12, 30); if (th < 12 || th > 78) return null;
+  return { sg: r4c(A.wn * Math.cos(th / DEG)), wd: r4c(A.wn * Math.sin(th / DEG)) };
+}
+/* par dominante (complejo, Im > 0, el más cercano al eje jω) */
+const domPair = ws => ws.filter(w => w.im > 1e-6).sort((a, b) => b.re - a.re)[0];
+const DUM = Object.assign(() => 0.5, { int: a => a, pick: a => a[0], step: a => a, distinct: k => Array.from({ length: k }, (_, i) => i + 1) });
+/* caso de la práctica n: A = sin compensar, B = compensado (P1: K de diseño contra K ajustada) */
+function cmpCaso(n){
+  if (n === 1) {
+    const F = { p: [2, 4, 6], z: [] }, a = domPair(roots(closedPoly(F, 45.53))), b = domPair(roots(closedPoly(F, 49.38)));
+    const S = [met2({ n: 'A', sg: r4c(-a.re), wd: r4c(a.im) }), met2({ n: 'B', sg: r4c(-b.re), wd: r4c(b.im) })];
+    return { caso: 'P1', S, ctx: ['con la K de diseño, K = 45.53 (recta de ζ para 10 %)', 'con la K ajustada, K = 49.38 (10 % en la simulación del sistema de 3.er orden)'] };
+  }
+  const G = GENS[PRAC[n]](DUM, true);
+  const S = [met2({ n: 'A', sg: r4c(-G.s0.re), wd: r4c(G.s0.im) }), met2({ n: 'B', sg: r4c(-G.sd.re), wd: r4c(G.sd.im) })];
+  return { caso: G.caso, S, G, ctx: [`sin compensar, K = ${n4(G.K0)}`, `con el ${TN[G.tipo]}, K = ${n4(G.K)}`] };
+}
+function genCmp(r, tarea){
+  let P;
+  if (tarea) P = cmpCaso(tarea === true ? 1 : tarea);
+  else for (let g = 0; g < 500 && !P; g++) {
+    const A = met2({ n: 'A', sg: r.step(0.8, 5, 0.1), wd: r.step(1, 8, 0.1) }); if (!okPair(A) || A.os < 1.5 || A.os > 65) continue;
+    const ns = r() < 0.6 ? 3 : 2, tB = r.pick(['sg', 'wd', 'z', 'wn']), S = [A];
+    let ok = true;
+    for (let i = 1; i < ns && ok; i++) {
+      let t = tB; if (i === 2) do { t = r.pick(['sg', 'wd', 'z', 'wn']); } while (t === tB);
+      const q = move2(r, A, t); if (!q) { ok = false; break; }
+      const s = met2(Object.assign({ n: SNM[i] }, q)); if (!okPair(s) || mvOf(A, s) !== t) { ok = false; break; } S.push(s);
+    }
+    if (!ok || !clear2(S, ['sg', 'wd', 'wn', 'z', 'ts', 'tp', 'os'])) continue;
+    if (best2(S, 'ts', 1) == null || best2(S, 'tp', 1) == null || best2(S, 'os', 0) == null) continue;
+    P = { S };
+  }
+  if (!P) P = cmpCaso(1);
+  P.ns = P.S.length; P.mv = P.S.slice(1).map(s => mvOf(P.S[0], s));
+  P.fs = best2(P.S, 'ts', 1); P.fp = best2(P.S, 'tp', 1); P.fo = best2(P.S, 'os', 0);
+  P.view = view2(P.S);
+  return P;
+}
+/* vista cuadrada (escala 1:1) que contiene todos los pares y el origen */
+function view2(S){
+  const sg = Math.max(...S.map(s => s.sg)), wd = Math.max(...S.map(s => s.wd));
+  let x0 = -sg * 1.3 - 0.3, x1 = Math.max(0.5, sg * 0.18); const y1 = wd * 1.2 + 0.3;
+  if (x1 - x0 < 1.6 * y1) x0 = x1 - 1.6 * y1;
+  return { x0, x1, y0: -y1, y1 };
+}
+/* figura del plano s: cada par en su color con su recta de ζ, su recta de σ y su franja de ω_d; en verde grueso lo que se quedó igual
+   (eq = [{k:'sg'|'wd'|'z'|'wn', s}]) */
+function figCmp(S, o){
+  o = o || {};
+  const v = o.view || view2(S), W = 380, k = W / (v.x1 - v.x0), H = Math.round((v.y1 - v.y0) * k);
+  const X = x => ((x - v.x0) * k).toFixed(1), Y = y => ((v.y1 - y) * k).toFixed(1);
+  let st = 1; for (const s of [0.25, 0.5, 1, 2, 5, 10, 20]) { st = s; if (s * k >= 30) break; }
+  let g = '', t = '';
+  for (let x = Math.ceil(v.x0 / st) * st; x <= v.x1 + 1e-9; x += st) { g += `M${X(x)} 0V${H}`; if (Math.abs(x) > 1e-9 && Math.round(x / st) % (st * k < 40 ? 2 : 1) === 0) t += `<text x="${X(x)}" y="${(+Y(0) + 13).toFixed(1)}" text-anchor="middle">${n4(x).replace('-', '−')}</text>`; }
+  for (let y = Math.ceil(v.y0 / st) * st; y <= v.y1 + 1e-9; y += st) { g += `M0 ${Y(y)}H${W}`; if (y > 1e-9 && Math.round(y / st) % (st * k < 40 ? 2 : 1) === 0) t += `<text x="${(+X(0) + 4).toFixed(1)}" y="${(+Y(y) + 4).toFixed(1)}">${n4(y)}</text>`; }
+  let s = `<path class="fg-g" d="${g}"/><path class="fg-ax" d="M0 ${Y(0)}H${W}M${X(0)} 0V${H}"/><g class="fg-tk">${t}</g>`;
+  const L = Math.hypot(v.x0, v.y1) * 1.2, ray = th => `M${X(0)} ${Y(0)}L${X(-L * Math.cos(th / DEG))} ${Y(L * Math.sin(th / DEG))}M${X(0)} ${Y(0)}L${X(-L * Math.cos(th / DEG))} ${Y(-L * Math.sin(th / DEG))}`;
+  const arc = r => `M${X(0)} ${Y(r)}A${(r * k).toFixed(1)} ${(r * k).toFixed(1)} 0 0 0 ${X(0)} ${Y(-r)}`;
+  const el = (kk, p) => kk === 'sg' ? `M${X(-p.sg)} 0V${H}` : kk === 'wd' ? `M0 ${Y(p.wd)}H${W}M0 ${Y(-p.wd)}H${W}` : kk === 'z' ? ray(p.th) : arc(p.wn);
+  /* líneas de cada par (finas, punteadas, en su color) */
+  S.forEach((p, i) => { s += `<g class="fg-k${i + 1} fg-ln"><path d="${el('z', p)}"/><path d="${el('sg', p)}"/><path class="fg-wd" d="${el('wd', p)}"/></g>`; });
+  /* lo que se quedó igual (verde, grueso) con su letrero */
+  const LBL = { sg: 'mismo σ → mismo T', wd: 'mismo ω', z: 'mismo ζ → mismo %OS', wn: 'mismo ω' };
+  (o.eq || []).forEach((q, j) => { if (!q || !q.k) return; const p = q.s;
+    s += `<path class="fg-eq" d="${el(q.k, p)}"/>`;
+    const tx = q.k === 'sg' ? [+X(-p.sg) + 5, 14 + 16 * j] : q.k === 'wd' ? [6, +Y(p.wd) - 6] : q.k === 'z' ? [+X(-0.55 * L * Math.cos(p.th / DEG) * 0.6) - 4, +Y(0.55 * L * Math.sin(p.th / DEG) * 0.6) - 8] : [+X(-p.wn * Math.cos(Math.PI / 4)) - 10, +Y(p.wn * Math.sin(Math.PI / 4)) - 8];
+    const sub = q.k === 'sg' ? 's' : q.k === 'wd' ? 'd' : q.k === 'wn' ? 'n' : '';
+    const tail = q.k === 'wd' ? ' → mismo T<tspan baseline-shift="sub" font-size="8">p</tspan>' : '';
+    s += `<text class="fg-et" x="${Math.max(2, tx[0]).toFixed(1)}" y="${Math.max(12, tx[1]).toFixed(1)}"${q.k === 'z' || q.k === 'wn' ? ' text-anchor="end"' : ''}>${LBL[q.k]}${sub ? `<tspan baseline-shift="sub" font-size="8">${sub}</tspan>` : ''}${tail}</text>`; });
+  /* polos */
+  S.forEach((p, i) => [p.wd, -p.wd].forEach((y, u) => { const x = +X(-p.sg), yy = +Y(y), r = 5.5;
+    s += `<path class="fg-k${i + 1} fg-px" d="M${x - r} ${yy - r}L${x + r} ${yy + r}M${x - r} ${yy + r}L${x + r} ${yy - r}"/>`;
+    if (!u) s += `<text class="fg-k${i + 1} fg-pl" x="${(x + 7).toFixed(1)}" y="${(yy - 7).toFixed(1)}">${p.n}</text>`; }));
+  const leg = S.map((p, i) => `<span class="en-lg${i + 1}">■ ${p.n}</span>`).join(' ');
+  return `<figure class="en-fig cmp"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${o.alt || 'Pares de polos en el plano s'}">${s}</svg><figcaption>${leg}${o.cap ? ' · ' + o.cap : ''}</figcaption></figure>`;
+}
+/* respuestas al escalón de 2.º orden de cada par, juntas */
+const c2 = (p, t) => 1 - Math.exp(-p.sg * t) * (Math.cos(p.wd * t) + p.sg / p.wd * Math.sin(p.wd * t));
+function figSteps(S){
+  const W = 380, H = 215, L = 30, R = 10, T = 10, B = 22, tE = 1.12 * Math.max(...S.map(p => p.ts));
+  const yM = Math.max(1.1, ...S.map(p => 1 + p.os / 100)) * 1.08, X = t => (L + (W - L - R) * t / tE).toFixed(1), Y = v => (T + (H - T - B) * (1 - v / yM)).toFixed(1);
+  let st = 0.05; for (const s of [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20, 50]) { st = s; if (tE / s <= 6) break; }
+  let tk = ''; for (let t = 0; t <= tE + 1e-9; t += st) tk += `<path class="fg-g" d="M${X(t)} ${T}V${H - B}"/><text x="${X(t)}" y="${H - 7}" text-anchor="middle">${n4(t)}</text>`;
+  for (let y = 0; y <= yM; y += 0.5) tk += `<text x="${L - 4}" y="${(+Y(y) + 4).toFixed(1)}" text-anchor="end">${n4(y)}</text>`;
+  let s = `<g class="fg-tk">${tk}</g><rect class="fg-b" x="${L}" y="${Y(1.02)}" width="${W - L - R}" height="${(Y(0.98) - Y(1.02)).toFixed(1)}"/><path class="fg-ax" d="M${L} ${T}V${H - B}H${W - R}"/><path class="fg-f" d="M${L} ${Y(1)}H${W - R}"/>`;
+  S.forEach((p, i) => { let d = ''; for (let j = 0; j <= 420; j++) { const t = tE * j / 420; d += (j ? 'L' : 'M') + X(t) + ' ' + Y(c2(p, t)); }
+    s += `<path class="fg-k${i + 1} fg-cv" d="${d}"/>`;
+    if (p.ts <= tE) s += `<path class="fg-k${i + 1} fg-tsm" d="M${X(p.ts)} ${H - B}V${H - B - 14 - 6 * i}"/><text class="fg-k${i + 1} fg-pl sm" x="${X(p.ts)}" y="${H - B - 17 - 6 * i}" text-anchor="middle">T<tspan baseline-shift="sub" font-size="7">s</tspan>${p.n}</text>`;
+    if (p.os > 0.3) s += `<circle class="fg-k${i + 1} fg-pk" cx="${X(p.tp)}" cy="${Y(1 + p.os / 100)}" r="3.8"/>`; });
+  const leg = S.map((p, i) => `<span class="en-lg${i + 1}">— ${p.n}</span>`).join(' ');
+  return `<figure class="en-fig cmp st"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Respuestas al escalón">${s}</svg><figcaption>${leg} · respuesta al escalón de 2.º orden de cada par; ● pico (en T<sub>p</sub>, alto 1 + %OS/100), raya = T<sub>s</sub>, banda de ±2 %.</figcaption></figure>`;
+}
+/* tabla de los valores de cada par */
+const tab2 = (S, h, ks) => `<div class="en-tw"><table class="en-ct"><thead><tr><th></th>${S.map((p, i) => `<th class="en-lg${i + 1}">${p.n}</th>`).join('')}</tr></thead><tbody>${(ks || ['sg', 'wd', 'z', 'wn', 'ts', 'tp', 'os']).map(k => `<tr><th>${{ sg: 'σ', wd: 'ω<sub>d</sub>', z: 'ζ', wn: 'ω<sub>n</sub>', th: 'θ', ts: 'T<sub>s</sub> (s)', tp: 'T<sub>p</sub> (s)', os: '%OS' }[k]}</th>${S.map(p => `<td>${h.f(p[k])}${k === 'th' ? '°' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const parTeX = p => `s_${p.n} = -${n4(p.sg)} \\pm j${n4(p.wd)}`;
+/* incisos de valores de un par (σ, ω_d, ζ, ω_n, T_s, T_p, %OS) */
+const VK = [['sg', 'σ', ''], ['wd', 'ω<sub>d</sub>', 'rad/s'], ['z', 'ζ', ''], ['wn', 'ω<sub>n</sub>', 'rad/s'], ['ts', 'T<sub>s</sub>', 's'], ['tp', 'T<sub>p</sub>', 's'], ['os', '%OS', '%']];
+const valHow = (p, h) => `${h.tx(`\\begin{aligned}&\\sigma = ${n4(p.sg)},\\quad \\omega_d = ${n4(p.wd)} \\\\ &\\omega_n = \\sqrt{\\sigma^2 + \\omega_d^2} = \\sqrt{${n4(p.sg)}^2 + ${n4(p.wd)}^2} = ${h.n(p.wn)} \\\\ &\\zeta = \\dfrac{\\sigma}{\\omega_n} = \\dfrac{${n4(p.sg)}}{${h.n(p.wn)}} = ${h.n(p.z)} \\quad (\\theta = \\cos^{-1}\\zeta = {${h.n(p.th)}}^\\circ) \\\\ &T_s = \\dfrac{4}{\\sigma} = \\dfrac{4}{${n4(p.sg)}} = ${h.n(p.ts)}\\ \\text{s} \\\\ &T_p = \\dfrac{\\pi}{\\omega_d} = \\dfrac{\\pi}{${n4(p.wd)}} = ${h.n(p.tp)}\\ \\text{s} \\\\ &\\%OS = 100\\,e^{-\\sigma\\pi/\\omega_d} = 100\\,e^{-${n4(p.sg)}\\pi/${n4(p.wd)}} = ${h.n(p.os)}\\,\\%\\end{aligned}`, true)}<p>(Es lo mismo que ${h.tx('\\%OS = 100\\,e^{-\\zeta\\pi/\\sqrt{1-\\zeta^2}}')}.)</p>`;
+const incVal = (i, k) => ({ k, q: (P, h) => `Sistema <b class="en-lg${i + 1}">${SNM[i]}</b> (${h.tx(parTeX(P.S[i]))}): calcula sus valores.`,
+  f: () => VK.map(([c, l, u]) => ({ k: c + SNM[i], l, u })),
+  sol: P => Object.fromEntries(VK.map(([c]) => [c + SNM[i], P.S[i][c]])),
+  how: (P, A, S, h) => valHow(P.S[i], h) });
+const chSys = (P, igual) => P.S.map((p, i) => ({ v: i + 1, l: p.n })).concat([{ v: 0, l: igual }]);
+const bestTxt = (P, k, v, h, what) => v ? `<b>${SNM[v - 1]}</b> (${P.S.map(p => `${p.n}: ${h.f(p[k])}${k === 'os' ? ' %' : ' s'}`).join(' · ')})` : `<b>iguales</b>: ${what} (${h.f(P.S[0][k])}${k === 'os' ? ' %' : ' s'} en ${P.ns === 3 ? 'los tres' : 'los dos'})`;
+function incCmp(P){
+  const I = [
+    { k: 'a', q: (P, h) => `¿Cómo se movió el polo ${P.ns === 3 ? 'de A a B y de A a C' : 'de A a B'}? Elige qué se modificó y qué se quedó igual.`,
+      f: P => P.S.slice(1).flatMap((s, i) => [{ k: 'mv' + s.n, l: `De A a ${s.n}, se modificó`, ch: CH_MV }, { k: 'eq' + s.n, l: `De A a ${s.n}, se quedó igual`, ch: CH_EQ }]),
+      sol: P => Object.fromEntries(P.S.slice(1).flatMap((s, i) => [['mv' + s.n, MVV[P.mv[i]]], ['eq' + s.n, EQV[P.mv[i]]]])),
+      how: (P, A, S, h) => `${figCmp(P.S, { view: P.view, eq: P.S.slice(1).map((s, i) => ({ k: EQK[P.mv[i]], s })), cap: 'líneas punteadas: recta de ζ, recta de σ y franja de ω<sub>d</sub> de cada par; en verde grueso, lo que se quedó igual.' })}${tab2(P.S, h, ['sg', 'wd', 'th', 'wn'])}${P.S.slice(1).map((s, i) => `<p><b>De A a ${s.n}</b>: el polo ${MVTXT[P.mv[i]]}.</p>`).join('')}<p>Regla: σ (horizontal) ↔ ${h.tx('T_s = 4/\\sigma')}; ${h.tx('\\omega_d')} (vertical) ↔ ${h.tx('T_p = \\pi/\\omega_d')}; ángulo θ ↔ ζ y %OS; distancia al origen ↔ ${h.tx('\\omega_n')}.</p>` },
+    { k: 'b', q: (P, h) => `Compara las respuestas al escalón (aproximación de 2.º orden con cada par). ¿Cuál se asienta antes, cuál llega antes al pico y cuál tiene más sobrepaso?`,
+      f: P => [{ k: 'fs', l: 'Más rápido (menor T<sub>s</sub>)', ch: chSys(P, 'Iguales') }, { k: 'fp', l: 'Llega antes al pico (menor T<sub>p</sub>)', ch: chSys(P, 'Iguales') }, { k: 'fo', l: 'Más sobrepaso (%OS)', ch: chSys(P, 'Iguales') }],
+      sol: P => ({ fs: P.fs, fp: P.fp, fo: P.fo }),
+      how: (P, A, S, h) => `${figSteps(P.S)}<p><b>Más rápido</b> (el σ más grande, el más a la izquierda): ${bestTxt(P, 'ts', P.fs, h, 'el mismo σ da el mismo T<sub>s</sub>')}.</p><p><b>Llega antes al pico</b> (el ${h.tx('\\omega_d')} más grande, el más arriba): ${bestTxt(P, 'tp', P.fp, h, 'el mismo ω<sub>d</sub> da el mismo T<sub>p</sub>')}.</p><p><b>Más sobrepaso</b> (el ángulo θ más grande, el más cerca del eje ${h.tx('j\\omega')}, el ζ más chico): ${bestTxt(P, 'os', P.fo, h, 'el mismo ζ da el mismo %OS')}.</p>${P.caso ? `<p class="en-mut">Es la aproximación de 2.º orden con el par dominante; la simulación del sistema completo de la práctica da números un poco distintos (por el tercer polo y los ceros).</p>` : ''}` },
+    incVal(0, 'c'), incVal(1, 'd')
+  ];
+  if (P.ns === 3) I.push(incVal(2, 'e'));
+  return I;
+}
+const comparaP = {
+  id: 'compara', tema: 20, t: 'Compara pares de polos (P1–P7)', d: 'Qué se movió (σ, ωd, θ o ωn), qué se quedó igual, cuál es más rápido o tiene más sobrepaso, y los valores de cada par.',
+  casos: [1, 2, 3, 4, 5, 6, 7], stableK: true,
+  gen: genCmp,
+  enun: (P, h) => `<p>${P.caso ? `<b>Práctica ${P.caso.slice(1)}.</b> Par dominante de lazo cerrado <b class="en-lg1">A</b> ${P.ctx[0]} y <b class="en-lg2">B</b> ${P.ctx[1]}:` : `<b>Variante.</b> ${P.ns === 3 ? 'Tres' : 'Dos'} sistemas de 2.º orden con sus polos de lazo cerrado:`}</p>${h.tx(`\\begin{aligned}${P.S.map(p => `&${parTeX(p)}`).join(' \\\\ ')}\\end{aligned}`, true)}${figCmp(P.S, { view: P.view, alt: 'Polos de los sistemas en el plano s', cap: 'polos de lazo cerrado en el plano s (misma escala en los dos ejes).' })}<p>Usa las fórmulas de 2.º orden: ${h.tx('T_s = 4/\\sigma')}, ${h.tx('T_p = \\pi/\\omega_d')}, ${h.tx('\\omega_n = \\sqrt{\\sigma^2+\\omega_d^2}')}, ${h.tx('\\zeta = \\sigma/\\omega_n')} y ${h.tx('\\%OS = 100\\,e^{-\\sigma\\pi/\\omega_d}')}.</p>`,
+  inc: [],
+  incOf: incCmp
+};
+
+/* ---- «al revés»: ubica el polo nuevo ---- */
+const MV4 = [{ v: 1, l: 'En horizontal (mismo ω<sub>d</sub> → mismo T<sub>p</sub>)' }, { v: 2, l: 'En vertical (mismo σ → mismo T<sub>s</sub>)' },
+  { v: 3, l: 'Sobre la recta de ζ (mismo ζ → mismo %OS)' }, { v: 4, l: 'Sobre el círculo de ω<sub>n</sub> (mismo ω<sub>n</sub>)' }];
+const RQ_MV = { tsF: 3, tpF: 3, tsTp: 1, tpTs: 2, osTs: 2, osTp: 1, osWn: 4 };
+const FW = { 2: 'la mitad de', 3: 'un tercio de', 1.5: 'dos tercios de', 0.5: 'el doble de', 4: 'un cuarto de' };
+/* polo nuevo según lo pedido */
+function newPole(A, q){
+  if (q.k === 'tsF' || q.k === 'tpF') return { sg: A.sg * q.f, wd: A.wd * q.f };
+  if (q.k === 'tsTp') return { sg: A.sg * q.f, wd: A.wd };
+  if (q.k === 'tpTs') return { sg: A.sg, wd: A.wd * q.f };
+  const z = zetaOf(q.os), tn = Math.sqrt(1 - z * z) / z;
+  if (q.k === 'osTs') return { sg: A.sg, wd: A.sg * tn };
+  if (q.k === 'osTp') return { sg: A.wd / tn, wd: A.wd };
+  return { sg: A.wn * z, wd: A.wn * Math.sqrt(1 - z * z) };                  // osWn
+}
+const reqTxt = (q, A, h) => {
+  const f = FW[q.f] || `1/${q.f} de`, mas = q.os > A.os;
+  return { tsF: `${f} ${h.tx('T_s')} con el mismo %OS`, tpF: `${f} ${h.tx('T_p')} con el mismo %OS`, tsTp: `${f} ${h.tx('T_s')} con el mismo ${h.tx('T_p')}`,
+    tpTs: `${f} ${h.tx('T_p')} con el mismo ${h.tx('T_s')}`, osTs: `el mismo ${h.tx('T_s')} con ${mas ? 'menos' : 'más'} amortiguamiento: ${h.tx(`\\%OS = ${q.os}\\,\\%`)}`,
+    osTp: `el mismo ${h.tx('T_p')} con ${mas ? 'menos' : 'más'} amortiguamiento: ${h.tx(`\\%OS = ${q.os}\\,\\%`)}`, osWn: `el mismo ${h.tx('\\omega_n')} con ${h.tx(`\\%OS = ${q.os}\\,\\%`)}` }[q.k]; };
+const UCASO = { 4: { k: 'tsF', f: 3 }, 5: { k: 'tsF', f: 3 }, 6: { k: 'tpF', f: 1.5 }, 7: { k: 'tsF', f: 2 } };
+function genUbi(r, tarea){
+  let P;
+  if (tarea) { const n = tarea === true ? 4 : tarea, G = GENS[PRAC[n]](DUM, true);
+    P = { caso: G.caso, G, A: met2({ n: 'A', sg: r4c(-G.s0.re), wd: r4c(G.s0.im) }), q: UCASO[n] }; }
+  else for (let g = 0; g < 500 && !P; g++) {
+    const A = met2({ n: 'A', sg: r.step(0.8, 5, 0.1), wd: r.step(1, 8, 0.1) }); if (!okPair(A) || A.os < 1.5 || A.os > 60) continue;
+    const k = r.pick(['tsF', 'tpF', 'tsTp', 'tpTs', 'osTs', 'osTp', 'osWn']), q = { k };
+    if (/F$|Tp$|Ts$/.test(k) && !/^os/.test(k)) q.f = r.pick([2, 3, 1.5, 0.5, 2, 3]);
+    else { q.os = r.int(2, 45); if (Math.abs(zetaOf(q.os) - A.z) < 0.1) continue; }
+    const B = met2(Object.assign({ n: 'B' }, newPole(A, q))); if (!okPair(B)) continue;
+    P = { A, q };
+  }
+  if (!P) return genUbi(r, 4);
+  P.B = met2(Object.assign({ n: 'B' }, newPole(P.A, P.q)));
+  P.mvk = RQ_MV[P.q.k];
+  P.view = view2([P.A, P.B]);
+  const w = P.view.x1 - P.view.x0; P.snap = [0.05, 0.1, 0.2, 0.25, 0.5, 1].find(s => w / s <= 90) || 1;
+  return P;
+}
+const pairOf = (sg, wd, n) => met2({ n, sg, wd });
+const ubicaP = {
+  id: 'ubica', tema: 20, t: 'Ubica el polo nuevo (al revés)', d: 'Te dan un polo y lo que debe cambiar («la mitad de Tₛ con el mismo %OS»…): calcula σ y ωd nuevos y ubícalo en el plano s.',
+  casos: [4, 5, 6, 7],
+  gen: genUbi,
+  enun: (P, h) => { const A = P.A;
+    return `<p>${P.caso ? `<b>Práctica ${P.caso.slice(1)}.</b> Par dominante sin compensar (K = ${n4(P.G.K0)}):` : '<b>Variante.</b> Polo de partida (sistema de 2.º orden):'}</p>${h.tx(`s_A = -${n4(A.sg)} \\pm j${n4(A.wd)}`, true)}<p>con ${h.tx(`T_s = ${h.n(A.ts)}\\ \\text{s}`)}, ${h.tx(`T_p = ${h.n(A.tp)}\\ \\text{s}`)}, ${h.tx(`\\%OS = ${h.n(A.os)}\\,\\%`)} y ${h.tx(`\\omega_n = ${h.n(A.wn)}`)}.</p><p class="en-req"><b>Lo que se pide:</b> un polo nuevo <b>B</b> con ${reqTxt(P.q, A, h)}.</p>${figCmp([A], { view: P.view, alt: 'Polo de partida en el plano s', cap: 'polo de partida A (misma escala en los dos ejes).' })}`; },
+  inc: [
+    { k: 'a', q: () => 'Antes de calcular: ¿hacia dónde se tiene que mover el polo?', f: [{ k: 'mv', l: 'El polo se mueve', ch: MV4 }],
+      sol: P => ({ mv: P.mvk }),
+      how: (P, A, S, h) => `<p>${{ 1: `Se pide el mismo ${h.tx('T_p = \\pi/\\omega_d')}: ${h.tx('\\omega_d')} no cambia, así que el polo solo se mueve en <b>horizontal</b>.`, 2: `Se pide el mismo ${h.tx('T_s = 4/\\sigma')}: σ no cambia, así que el polo solo se mueve en <b>vertical</b>.`, 3: `Se pide el mismo %OS: el mismo ζ, el mismo ángulo θ, así que el polo se mueve <b>sobre la recta de ζ</b> (alejándose del origen si se quiere más rápido).`, 4: `Se pide el mismo ${h.tx('\\omega_n')}: el polo se queda a la misma distancia del origen y se mueve <b>sobre el círculo</b>.` }[P.mvk]}</p>` },
+    { k: 'b', q: () => 'Calcula la parte real y la parte imaginaria del polo nuevo B.', f: [{ k: 'sB', l: 'σ<sub>B</sub>' }, { k: 'wB', l: 'ω<sub>d,B</sub>', u: 'rad/s' }],
+      sol: P => ({ sB: P.B.sg, wB: P.B.wd }),
+      how: (P, A, S, h) => { const a = P.A, q = P.q, f = n4(q.f || 1), z = q.os ? zetaOf(q.os) : 0, tn = z ? Math.sqrt(1 - z * z) / z : 0;
+        const zt = z ? `\\zeta = \\dfrac{-\\ln(${q.os}/100)}{\\sqrt{\\pi^2 + \\ln^2(${q.os}/100)}} = ${h.n(z)} \\\\ \\tan\\theta = \\dfrac{\\sqrt{1-\\zeta^2}}{\\zeta} = ${h.n(tn)} \\\\ ` : '';
+        const T = {
+          tsF: `T_{s,B} = \\dfrac{T_{s,A}}{${f}} \\Rightarrow \\sigma_B = ${f}\\,\\sigma_A = ${f}(${n4(a.sg)}) = ${h.n(S.sB)} \\\\ \\text{mismo } \\zeta: \\ \\omega_{d,B} = ${f}\\,\\omega_{d,A} = ${f}(${n4(a.wd)}) = ${h.n(S.wB)}`,
+          tpF: `T_{p,B} = \\dfrac{T_{p,A}}{${f}} \\Rightarrow \\omega_{d,B} = ${f}\\,\\omega_{d,A} = ${f}(${n4(a.wd)}) = ${h.n(S.wB)} \\\\ \\text{mismo } \\zeta: \\ \\sigma_B = ${f}\\,\\sigma_A = ${f}(${n4(a.sg)}) = ${h.n(S.sB)}`,
+          tsTp: `\\sigma_B = ${f}\\,\\sigma_A = ${f}(${n4(a.sg)}) = ${h.n(S.sB)} \\\\ \\text{mismo } T_p: \\ \\omega_{d,B} = \\omega_{d,A} = ${h.n(S.wB)}`,
+          tpTs: `\\omega_{d,B} = ${f}\\,\\omega_{d,A} = ${f}(${n4(a.wd)}) = ${h.n(S.wB)} \\\\ \\text{mismo } T_s: \\ \\sigma_B = \\sigma_A = ${h.n(S.sB)}`,
+          osTs: `${zt}\\text{mismo } T_s: \\ \\sigma_B = \\sigma_A = ${h.n(S.sB)} \\\\ \\omega_{d,B} = \\sigma_B\\tan\\theta = ${h.n(S.sB)}(${h.n(tn)}) = ${h.n(S.wB)}`,
+          osTp: `${zt}\\text{mismo } T_p: \\ \\omega_{d,B} = \\omega_{d,A} = ${h.n(S.wB)} \\\\ \\sigma_B = \\dfrac{\\omega_{d,B}}{\\tan\\theta} = \\dfrac{${h.n(S.wB)}}{${h.n(tn)}} = ${h.n(S.sB)}`,
+          osWn: `\\zeta = ${h.n(z)},\\quad \\omega_n = \\sqrt{${n4(a.sg)}^2 + ${n4(a.wd)}^2} = ${h.n(a.wn)} \\\\ \\sigma_B = \\zeta\\,\\omega_n = ${h.n(S.sB)},\\quad \\omega_{d,B} = \\omega_n\\sqrt{1-\\zeta^2} = ${h.n(S.wB)}`
+        }[q.k];
+        return `${h.tx(`\\begin{gathered}${T}\\end{gathered}`, true)}<p>Recuerda: ${h.tx('T_s = 4/\\sigma')} (dividir ${h.tx('T_s')} entre n multiplica σ por n), ${h.tx('T_p = \\pi/\\omega_d')} y, con el mismo ζ, σ y ${h.tx('\\omega_d')} cambian en la misma proporción.</p>`; } },
+    { k: 'c', q: (P, h) => `Ubica el polo nuevo B (×) en el plano s (con el de arriba basta: el conjugado se pone solo).`,
+      f: P => [{ k: 'pB', l: 'Polo nuevo B', plane: true, marks: ['x'], sym: true, snap: P.snap, abs: +(0.45 * P.snap).toFixed(4), tol: 0.01, max: 2, view: P.view }],
+      sol: (P, A) => { const sg = A.sB != null ? A.sB : P.B.sg, wd = A.wB != null ? A.wB : P.B.wd; return { pB: [{ t: 'x', re: -sg, im: wd }, { t: 'x', re: -sg, im: -wd }] }; },
+      how: (P, A, S, h) => { const B = pairOf(-S.pB[0].re, S.pB[0].im, 'B');
+        return `${figCmp([P.A, B], { view: P.view, eq: [{ k: EQK[{ 1: 'sg', 2: 'wd', 3: 'wn', 4: 'z' }[P.mvk]], s: B }], cap: 'A y el polo nuevo B; en verde grueso, lo que se quedó igual.' })}${figSteps([P.A, B])}<p>${h.tx(`s_B = -${h.n(B.sg)} \\pm j${h.n(B.wd)}`)}. En la gráfica de abajo se ve el cambio que se pidió en la respuesta al escalón.</p>`; } },
+    { k: 'd', q: () => 'Con tu polo nuevo, ¿cuánto valen T<sub>s</sub>, T<sub>p</sub> y %OS de B?', f: [{ k: 'tsB', l: 'T<sub>s,B</sub>', u: 's' }, { k: 'tpB', l: 'T<sub>p,B</sub>', u: 's' }, { k: 'osB', l: '%OS<sub>B</sub>', u: '%' }],
+      sol: (P, A) => { const B = pairOf(A.sB != null ? A.sB : P.B.sg, A.wB != null ? A.wB : P.B.wd, 'B'); return { tsB: B.ts, tpB: B.tp, osB: B.os }; },
+      how: (P, A, S, h) => { const sg = A.sB != null ? A.sB : P.B.sg, wd = A.wB != null ? A.wB : P.B.wd;
+        return `${h.tx(`\\begin{aligned}&T_s = \\dfrac{4}{${h.n(sg)}} = ${h.n(S.tsB)}\\ \\text{s},\\quad T_p = \\dfrac{\\pi}{${h.n(wd)}} = ${h.n(S.tpB)}\\ \\text{s} \\\\ &\\%OS = 100\\,e^{-${h.n(sg)}\\pi/${h.n(wd)}} = ${h.n(S.osB)}\\,\\%\\end{aligned}`, true)}${tab2([P.A, pairOf(sg, wd, 'B')], h, ['ts', 'tp', 'os', 'wn'])}`; } }
+  ]
+};
+
 /* orden: por tema (la página los agrupa por tema) */
 export const EJ = [polos, plano, ecuacion, ejereal, asint, ruptura, routh, zeta, angulo, magnitud, lazo, transitoria, error,
-  exPI, exAtr, exPD, exAd, exPID, exAA, verifpol, verifsim, simulink, completo, lgdr9, ...EJ_RH];
+  exPI, exAtr, exPD, exAd, exPID, exAA, verifpol, verifsim, simulink, completo, lgdr9, ...EJ_RH, comparaP, ubicaP];
 export const byId = id => EJ.find(e => e.id === id);

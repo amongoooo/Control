@@ -19,7 +19,7 @@ function pdivm(a, b){ a = a.slice(); const q = []; while (a.length >= b.length) 
 function pgcd(a, b){
   const cl = P => { const m = Math.max(...P.map(Math.abs)) || 1; P = P.map(x => Math.abs(x) < 1e-7 * m ? 0 : x / m); while (P.length > 1 && !P[0]) P.shift(); return P; };
   a = cl(a); b = cl(b); if (a.length < b.length) [a, b] = [b, a];
-  for (let g = 0; g < 20 && b.length > 1; g++) { const d = pdivm(a, b).r; const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }
+  for (let g = 0; g < 20 && b.length > 1; g++) { let d = pdivm(a, b).r; const ma = Math.max(...a.map(Math.abs)) || 1; d = d.map(x => Math.abs(x) < 1e-9 * ma ? 0 : x); const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }   // v92: el residuo se compara con a (antes nunca daba 0)
   return [1];
 }
 /* racionales en una variable (K o ε): {n, d} = polinomios en potencias descendentes */
@@ -44,7 +44,7 @@ const Q = {
     return { n: N, d: D };
   }
 };
-const RL = (N, r) => Math.ceil((N + 1 - r) / 2);
+const RL = (N, r) => Math.ceil((N + 1) / 2);   // v92: todas las filas con las mismas columnas (los ceros los escribe el alumno)
 
 /* ---- TeX */
 const nT = x => { if (Math.abs(x - Math.round(x)) < 1e-9) return String(Math.round(x)); const f = frac(x);
@@ -74,7 +74,7 @@ function qT(q, V){
 
 /* ---- tabla simbólica */
 export function symRT(c){
-  const N = c.length - 1, hasK = c.some(x => x === 'K'), q = x => (x === 'K' ? Q.x() : Q.c(+x));
+  const N = c.length - 1, hasK = c.some(x => x === 'K' || Array.isArray(x)), q = x => (x === 'K' ? Q.x() : Array.isArray(x) ? Q.norm({ n: x.slice(), d: [1] }) : Q.c(+x));   // v92: [b, a] = b·K + a
   const T = [c.filter((_, i) => i % 2 === 0).map(q), c.filter((_, i) => i % 2 === 1).map(q)];
   while (T[1].length < RL(N, 1)) T[1].push(Q.c(0));
   const info = [T[0].map(() => ({ k: 'co' })), T[1].map(() => ({ k: 'co' }))], er = [];
@@ -96,7 +96,7 @@ export function symRT(c){
   return { N, T, info, er, zr, pa: zr >= 0 ? N - (zr - 1) : null, V, tex: T.map(R => R.map(x => qT(x, V))) };
 }
 const symCache = new Map();
-export function symOf(c){ const k = c.join(','); if (!symCache.has(k)) symCache.set(k, symRT(c)); return symCache.get(k); }
+export function symOf(c){ const k = JSON.stringify(c); if (!symCache.has(k)) symCache.set(k, symRT(c)); return symCache.get(k); }
 
 /* ---- KaTeX con \htmlClass (colores por clase CSS, así siguen el tema claro/oscuro) */
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));

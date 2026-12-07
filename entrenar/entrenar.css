@@ -443,3 +443,31 @@ td[data-sv="arr"] .rx-sv,td[data-sv="ed"] .rx-sv{color:var(--muted)}
   .rx-box .katex-display .katex{font-size:1em}
   .en-rtf.rx-sol .en-rtg input,.pp-rt.rx-sol .pp-rtg input{width:4.6em}
 }
+
+
+/* ===================================================================== v92 · tema 20 (comparación de polos) */
+.en-fig.cmp{max-width:460px}
+.en-fig.cmp svg{max-height:480px}
+.en-fig.cmp.st svg{max-height:300px}
+.en-fig .fg-k1{--k:var(--c1)} .en-fig .fg-k2{--k:var(--c2)} .en-fig .fg-k3{--k:var(--c3)}
+.en-fig .fg-ln path{stroke:var(--k);stroke-width:1.15;stroke-dasharray:6 4;fill:none;opacity:.8}
+.en-fig .fg-ln .fg-wd{stroke-dasharray:2 4}
+.en-fig .fg-px{stroke:var(--k);stroke-width:2.7;stroke-linecap:round;fill:none}
+.en-fig .fg-pl{font:700 13px var(--f-body);fill:var(--k);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.en-fig .fg-pl.sm{font-size:10.5px}
+.en-fig .fg-cv{stroke:var(--k);stroke-width:2.1;fill:none;stroke-linejoin:round}
+.en-fig .fg-tsm{stroke:var(--k);stroke-width:2;fill:none}
+.en-fig .fg-pk{fill:var(--k);stroke:var(--surface);stroke-width:1.2}
+.en-fig .fg-eq{stroke:var(--ok);stroke-width:3.4;fill:none;opacity:.8}
+.en-fig .fg-et{font:700 11.5px var(--f-body);fill:var(--ok);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px}
+.en-lg1,.en-lg2,.en-lg3{font-weight:700}
+.en-lg1{color:var(--c1)} .en-lg2{color:var(--c2)} .en-lg3{color:var(--c3)}
+.en-tw{overflow-x:auto;max-width:100%}
+.en-ct{border-collapse:collapse;margin:8px auto;font-size:14px}
+.en-ct th,.en-ct td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.en-ct thead th{text-align:center}
+.en-ct tbody th{text-align:left;font-weight:500;color:var(--muted)}
+.en-req{background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+
+.en-fig.cmp svg{overflow:hidden}
+.en-ct th{text-transform:none;letter-spacing:normal;font-size:14px}

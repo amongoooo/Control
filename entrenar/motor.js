@@ -228,7 +228,7 @@ function gradeRouth(fl, ans, E, Ec){
       if (A.every(Boolean) && B.every(Boolean) && A[0].every(x => Math.abs(x) > 1e-12)) D = E[r].map((_, j) => ts.map((_, t) => (A[0][t] * g(B, j + 1)[t] - B[0][t] * g(A, j + 1)[t]) / A[0][t]));
       if (o.zr === r && A.every(Boolean)) { const p0 = N - (r - 1); D = E[r].map((_, j) => (A[j] || z).map(v => v * (p0 - 2 * j))); }
       if (o.eps && D) D[0] = D[0].map((v, t) => Math.abs(v) < 1e-9 ? ts[t] : v); }
-    const R2 = ecDif ? Ec[r] : null, canSc = E[r].length > 1 || hasK(fl) || hasE(fl);
+    const R2 = ecDif ? Ec[r] : null, canSc = E[r].filter(c => c.some(x => Math.abs(x) > 1e-12)).length > 1 || hasK(fl) || hasE(fl);
     const okRow = canSc && rowScaled(Sv[r], E[r]), arrRow = canSc && !okRow && ((D && rowScaled(Sv[r], D)) || (R2 && rowScaled(Sv[r], R2)));
     E[r].forEach((ev, j) => { const c = `${r}.${j}`, v = Sv[r][j]; if (!v) return;
       cells[c] = { st: eqA(v, ev) || okRow ? 'ok' : (D && eqA(v, D[j])) || (R2 && R2[j] && eqA(v, R2[j])) || arrRow ? 'arr' : 'no' }; });

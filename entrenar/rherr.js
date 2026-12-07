@@ -58,7 +58,7 @@ const rootCount = c => { const rr = roots(c); return { rhp: rr.filter(w => w.re 
 const rootsTeX = (rr, h) => rr.filter(w => w.im >= -1e-12).sort((a, b) => b.re - a.re).map(w => w.im > 1e-9 ? (Math.abs(w.re) < 1e-6 ? `\\pm j${h.n(w.im)}` : `${h.n(w.re)}\\pm j${h.n(w.im)}`) : h.n(w.re)).join(',\\; ');
 
 /* ------------------------------------------------------------------ Routh (los mismos cálculos de entrenar/parcial.js) */
-const RL = (N, r) => Math.ceil((N + 1 - r) / 2);
+const RL = (N, r) => Math.ceil((N + 1) / 2);   // v92: todas las filas con las mismas columnas (los ceros los escribe el alumno)
 const g0 = (R, i) => i < R.length ? R[i] : 0;
 function routh(c){
   const N = c.length - 1, T = [c.filter((_, i) => i % 2 === 0), c.filter((_, i) => i % 2 === 1)];
@@ -86,7 +86,7 @@ function pdivm(a, b){ a = a.slice(); const q = []; while (a.length >= b.length) 
 function pgcd(a, b){
   const cl = P => { const m = Math.max(...P.map(Math.abs)) || 1; P = P.map(x => Math.abs(x) < 1e-7 * m ? 0 : x / m); while (P.length > 1 && !P[0]) P.shift(); return P; };
   a = cl(a); b = cl(b); if (a.length < b.length) [a, b] = [b, a];
-  for (let g = 0; g < 20 && b.length > 1; g++) { const r = cl(pdivm(a, b).r.length ? pdivm(a, b).r : [0]); a = b; b = r; if (b.every(x => !x)) return a; }
+  for (let g = 0; g < 20 && b.length > 1; g++) { let d = pdivm(a, b).r; const ma = Math.max(...a.map(Math.abs)) || 1; d = d.map(x => Math.abs(x) < 1e-9 * ma ? 0 : x); const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }   // v92: el residuo se compara con a (antes nunca daba 0)
   return [1];
 }
 /* racionales en ε (para la tabla simbólica de la solución) */

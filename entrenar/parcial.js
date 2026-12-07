@@ -13,9 +13,9 @@
      cuenta completo («con arrastre»).
    · Guardado: localStorage['lgdr-parcial1-v1'] (solo este dispositivo; no entra en la sincronización).
    ===================================================================================================== */
-import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=5';
+import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=7';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=2';
+import { symOf, solPaint, explore } from './rtexp.js?v=3';
 
 const d = document, root = d.documentElement, KEY = 'lgdr-parcial1-v1', DUR = 90 * 60e3;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -68,7 +68,7 @@ function roots(c){
   return z.map(w => ({ re: Math.abs(w.re) < 1e-9 ? 0 : w.re, im: Math.abs(w.im) < 1e-7 ? 0 : w.im }));
 }
 /* tabla de Routh numérica (sin casos especiales: con un cero en la primera columna devuelve null) */
-const RL = (N, r) => Math.ceil((N + 1 - r) / 2);
+const RL = (N, r) => Math.ceil((N + 1) / 2);   // v92: todas las filas con las mismas columnas (los ceros los escribe el alumno)
 function routh(c){
   const N = c.length - 1, T = [c.filter((_, i) => i % 2 === 0), c.filter((_, i) => i % 2 === 1)];
   while (T[1].length < RL(N, 1)) T[1].push(0);
@@ -130,7 +130,7 @@ function pdivm(a, b){
 function pgcd(a, b){
   const cl = P => { const m = Math.max(...P.map(Math.abs)) || 1; P = P.map(x => Math.abs(x) < 1e-7 * m ? 0 : x / m); while (P.length > 1 && !P[0]) P.shift(); return P; };
   a = cl(a); b = cl(b); if (a.length < b.length) [a, b] = [b, a];
-  for (let g = 0; g < 20 && b.length > 1; g++) { const r = cl(pdivm(a, b).r.length ? pdivm(a, b).r : [0]); a = b; b = r; if (b.every(x => !x)) return a; }
+  for (let g = 0; g < 20 && b.length > 1; g++) { let d = pdivm(a, b).r; const ma = Math.max(...a.map(Math.abs)) || 1; d = d.map(x => Math.abs(x) < 1e-9 * ma ? 0 : x); const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }   // v92: el residuo se compara con a (antes nunca daba 0)
   return [1];
 }
 function routhSym(c){
@@ -454,7 +454,7 @@ function solZero(c){
 function solQ3(o){
   const a = o.a, b = o.b, ab = a * b, Kt = o.Kt, s1 = (ab - Kt) / a, rr = roots([1, a, b, Kt]), cs = sgnCh([1, a, s1, Kt]);
   return `<p><b>a)</b> Tabla con K como incógnita:</p>`
-    + `<div class="pp-rts"><table class="pp-rtt"><tbody><tr><th>${tx('s^3')}</th><td>${tx('1')}</td><td>${tx(String(b))}</td></tr><tr><th>${tx('s^2')}</th><td>${tx(String(a))}</td><td>${tx('K')}</td></tr><tr><th>${tx('s^1')}</th><td>${tx(`\\dfrac{${ab}-K}{${a}}`)}</td><td></td></tr><tr><th>${tx('s^0')}</th><td>${tx('K')}</td><td></td></tr></tbody></table></div>`
+    + `<div class="pp-rts"><table class="pp-rtt"><tbody><tr><th>${tx('s^3')}</th><td>${tx('1')}</td><td>${tx(String(b))}</td></tr><tr><th>${tx('s^2')}</th><td>${tx(String(a))}</td><td>${tx('K')}</td></tr><tr><th>${tx('s^1')}</th><td>${tx(`\\dfrac{${ab}-K}{${a}}`)}</td><td>${tx('0')}</td></tr><tr><th>${tx('s^0')}</th><td>${tx('K')}</td><td>${tx('0')}</td></tr></tbody></table></div>`
     + TXD(`s^1:\\ \\dfrac{(${a})(${b})-(1)(K)}{${a}}=\\dfrac{${ab}-K}{${a}},\\qquad s^0:\\ \\dfrac{\\frac{${ab}-K}{${a}}\\,K-${a}\\cdot0}{\\frac{${ab}-K}{${a}}}=K`)
     + `<p>Para que no haya cambios de signo, toda la primera columna debe ser positiva:</p>`
     + TXD(`\\dfrac{${ab}-K}{${a}}>0\\ \\Rightarrow\\ K<${ab},\\qquad K>0\\qquad\\Rightarrow\\qquad \\boxed{0<K<${ab}}`)
@@ -600,7 +600,7 @@ function gradeItem(q, it, ts, ctx){
           /* un cero en la primera columna se escribe como ε */
           if (it.eps && D) D[0] = D[0].map((v, t) => Math.abs(v) < 1e-9 ? ts[t] : v); }
         /* una fila × positivo vale si tiene 2 celdas o más (o depende de K); con una sola celda cualquier positivo «escalaría» */
-        const canSc = E[r].length > 1 || !!it.K || !!it.eps, okRow = canSc && rowScaled(S[r], E[r]), arrRow = canSc && D && !okRow && rowScaled(S[r], D);
+        const canSc = E[r].filter(c => c.some(x => Math.abs(x) > 1e-12)).length > 1 || !!it.K || !!it.eps, okRow = canSc && rowScaled(S[r], E[r]), arrRow = canSc && D && !okRow && rowScaled(S[r], D);
         E[r].forEach((ev, j) => { const raw = ST.A[key(qn, it.k, r + '.' + j)], p = pv(raw, { K: !!it.K, eps: !!it.eps }, ts);
           let st; if (p.empty) st = 'vacio'; else if (p.err) st = 'err'; else if (eqv(p.v, ev) || okRow) st = 'ok'; else if (D && (eqv(p.v, D[j]) || arrRow)) st = 'arr'; else st = 'no';
           cells[r + '.' + j] = { st, msg: p.err }; });
@@ -635,7 +635,7 @@ function itemHTML(q, it){
     case 'ch': return `<div class="pp-it pp-ch${it.wide || it.opts.some(o => strip(o.l).length > 26) ? ' wide' : ''}" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-opts" role="group">${it.opts.map(o => `<button type="button" class="pp-op" data-op="${o.v}" aria-pressed="${ST.A[key(qn, it.k)] == o.v}"${ST.done ? ' disabled' : ''}>${o.l}</button>`).join('')}</div><span class="pp-cst" aria-hidden="true"></span></div>`;
     case 'vec': return `<div class="pp-it pp-vec" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-vr">${it.labels.map((lb, i) => `<label class="pp-vc"><span>${lb}</span>${inputHTML(qn, it, i, `${qn}. ${lab} · ${lb}`)}</label>`).join('')}</div></div>`;
     case 'routh': { const N = it.coef(1).length - 1, C = RL(N, 0);
-      return `<div class="pp-it pp-rt" data-it="${it.k}"><span class="pp-cl">Tabla de Routh${it.K ? ' (puedes escribir K: p. ej. <code>(2-K)/2</code>)' : ''}${it.eps ? ' (escribe ε con el botón o como <code>eps</code>: p. ej. <code>(6ε-7)/ε</code>)' : ''}${it.zr ? ' (en la fila de ceros escribe los coeficientes de dP/ds)' : ''}</span>${it.eps && !ST.done ? '<div class="pp-tl"><button type="button" class="btn sm pp-epsb" data-epsins title="Escribir ε en la celda donde estabas">Escribir ε</button></div>' : ''}<div class="pp-rtw"><table class="pp-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s${sup(N - r)}</th>${Array.from({ length: C }, (_, j) => j < RL(N, r) ? `<td data-cell="${r}.${j}">${inputHTML(qn, it, r + '.' + j, `${qn}. Routh s${sup(N - r)} · col. ${j + 1}`)}<span class="pp-cpv" data-cpv></span></td>` : `<td class="pp-0" data-cell0="${r}.${j}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="pp-hint">Escribe números o expresiones (<code>(3*5-6)/3</code>, <code>50/6</code>). Una fila multiplicada por un número positivo también vale.</p></div>`; }
+      return `<div class="pp-it pp-rt" data-it="${it.k}"><span class="pp-cl">Tabla de Routh${it.K ? ' (puedes escribir K: p. ej. <code>(2-K)/2</code>)' : ''}${it.eps ? ' (escribe ε con el botón o como <code>eps</code>: p. ej. <code>(6ε-7)/ε</code>)' : ''}${it.zr ? ' (en la fila de ceros escribe los coeficientes de dP/ds)' : ''}</span>${it.eps && !ST.done ? '<div class="pp-tl"><button type="button" class="btn sm pp-epsb" data-epsins title="Escribir ε en la celda donde estabas">Escribir ε</button></div>' : ''}<div class="pp-rtw"><table class="pp-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s${sup(N - r)}</th>${Array.from({ length: C }, (_, j) => j < RL(N, r) ? `<td data-cell="${r}.${j}">${inputHTML(qn, it, r + '.' + j, `${qn}. Routh s${sup(N - r)} · col. ${j + 1}`)}<span class="pp-cpv" data-cpv></span></td>` : `<td class="pp-0" data-cell0="${r}.${j}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="pp-hint">Escribe números o expresiones (<code>(3*5-6)/3</code>, <code>50/6</code>). Escribe <b>0</b> en las celdas que valgan cero. Una fila multiplicada por un número positivo también vale.</p></div>`; }
     case 'plane': return `<div class="pp-it pp-pl" data-it="${it.k}"><span class="pp-cl">${L}</span>${it.tools ? `<div class="pp-tl"><button type="button" class="btn sm" data-eqn="${it.tools[0]}">Calculadora: Ecuación · grado ${it.tools[0]}</button><span class="pp-mut">y «→ las ${it.tools[0]} raíces»</span></div>` : ''}<div class="en-pl" data-pl="${qn}:${it.k}"></div></div>`;
     case 'sg': return `<div class="pp-it pp-vec pp-sgi" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-vr">${it.labels.map((lb, i) => { const v = ST.A[key(qn, it.k, i)]; return `<label class="pp-vc" data-cell="${i}"><span>${lb}</span><select data-q="${qn}" data-k="${it.k}" data-c="${i}" aria-label="${esc('Signo ' + lb)}"${ST.done ? ' disabled' : ''}><option value="">—</option><option value="1"${v === 1 ? ' selected' : ''}>+</option><option value="-1"${v === -1 ? ' selected' : ''}>−</option></select></label>`; }).join('')}</div></div>`;
     case 'grid': return `<div class="pp-it pp-gr" data-it="${it.k}"><span class="pp-cl">${L}</span><div class="pp-grw"><table class="pp-grt"><thead><tr><th></th>${it.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${it.rows.map((rw, r) => `<tr><th>${rw}</th>${it.cols.map((_, c) => { const v = ST.A[key(qn, it.k, r + '.' + c)]; return `<td data-cell="${r}.${c}"><select data-q="${qn}" data-k="${it.k}" data-c="${r}.${c}" aria-label="${esc(rw + ', ' + it.cols[c])}"${ST.done ? ' disabled' : ''}><option value="">—</option>${it.opts.map(o => `<option value="${o.v}"${v != null && v !== '' && +v === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;

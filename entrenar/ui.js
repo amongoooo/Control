@@ -9,6 +9,8 @@
    Casillas de plano s (etapa 2): entrenar/plano.js; lo ubicado se guarda en ST.A[campo] como texto (motor.ptsStr).
    Etapa 3 (calculadora en los ejercicios): «→ Respuesta» también escribe en los planos (complejos y todas las raíces de
    «Ecuación»), botones por inciso que abren Ecuación grado n / Solver / Complejos (inc.tools), y Ans y memorias en las casillas.
+   v92: tema 20 (comparación de polos: figuras del plano s con lo que se queda igual y respuestas al escalón juntas); las tablas de
+   Routh tienen en todas las filas las ⌈(N+1)/2⌉ casillas (los ceros los escribe el alumno).
    Etapa 5: ejercicios con def.casos (temas 14 y 15) muestran botones P2…P7 para elegir el caso de la tarea (semilla −N).
    Etapa 4: casillas de opción (fl.ch = [{v, l}], p. ej. Sí / No) como botones; la respuesta guardada es el número v.
    Etapa 6: tema 16 (problema completo; sus incisos van agrupados por partes con inc.sec), examen de varios ejercicios seguidos
@@ -18,10 +20,10 @@
    v89: temas 18–19 (Routh y error, como el 1.er parcial): tabla de Routh para llenar celda por celda (fl.rt, casillas «rt.fila.col»,
    con K o ε), botón ∞ en las casillas con inf, «Escribir ε», casillas con K (vista previa «expresión en K») y tarjeta del 1.er parcial.
    ===================================================================================================== */
-import * as M from './motor.js?v=6';
-import { TEMAS, EJ, byId } from './ejercicios.js?v=12';
+import * as M from './motor.js?v=7';
+import { TEMAS, EJ, byId } from './ejercicios.js?v=13';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=2';
+import { symOf, solPaint, explore } from './rtexp.js?v=3';
 
 const d = document, root = d.documentElement, PREF = 'lgdr-entrena-pref';
 const TIPO = { p: 'ganancia', pi: 'PI', atraso: 'atraso', pd: 'PD', adelanto: 'adelanto', pid: 'PID', adatr: 'adelanto‑atraso' };
@@ -195,21 +197,21 @@ const save = () => {
   M.saveCur(ST && !ST.done ? ST : null);
 };
 
-const RLn = (N, r) => Math.ceil((N + 1 - r) / 2);
+const RLn = (N, r) => Math.ceil((N + 1) / 2);   // v92: todas las filas con las mismas columnas
 function fieldHTML(inc, fl){
   if (M.isRouth(fl)) { const o = fl.rt, N = o.N, C = RLn(N, 0);
     return `<div class="en-f en-rtf" data-rk="${fl.k}"><span class="en-fl">${fl.l}${o.K ? ' · escribe la letra <b>K</b> donde haga falta' : ''}${o.eps ? ' · escribe <b>ε</b> donde haga falta' : ''}${o.zr != null ? ' · en la fila de ceros van los coeficientes de dP/ds' : ''}</span>
       ${o.eps && !ST.done ? `<div class="en-row en-tl"><button type="button" class="btn sm en-epsb" data-epsins="${fl.k}" title="Escribir ε en la celda donde estabas">Escribir ε</button></div>` : ''}
       <div class="en-rtw"><table class="en-rtg"><tbody>${Array.from({ length: N + 1 }, (_, r) => `<tr><th>s<sup>${N - r}</sup></th>${Array.from({ length: C }, (_, j) => { if (j >= RLn(N, r)) return `<td class="en-0" data-cell0="${r}.${j}"></td>`;
         const k = `${fl.k}.${r}.${j}`; return `<td data-cell="${r}.${j}"><input data-ans data-rtc data-k="${k}" data-inc="${inc.k}" data-label="${esc(`${inc.k}) Routh s${N - r} · col. ${j + 1}`)}" value="${esc(ST.A[k] || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(`Fila s${N - r}, columna ${j + 1}`)}"></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="en-mut en-rth">Números o expresiones (<code>(3*5-6)/3</code>${o.K ? ', <code>(2-K)/2</code>' : ''}${o.eps ? ', <code>(6ε-7)/ε</code>' : ''}). Una fila multiplicada por un número positivo también vale.</p></div>`; }
+      <p class="en-mut en-rth">Números o expresiones (<code>(3*5-6)/3</code>${o.K ? ', <code>(2-K)/2</code>' : ''}${o.eps ? ', <code>(6ε-7)/ε</code>' : ''}). Escribe <b>0</b> en las celdas que valgan cero. Una fila multiplicada por un número positivo también vale.</p></div>`; }
   if (M.isPlane(fl)) return `<div class="en-f en-pf" data-pk="${fl.k}"><span class="en-fl">${fl.l}</span><div class="en-pl" data-pl="${fl.k}" data-inc="${inc.k}"></div></div>`;
   if (fl.ch) { const lg = fl.ch.reduce((n, c) => n + strip(c.l).length, 0) > 26; return `<div class="en-f en-cf${lg ? ' en-lg' : ''}" data-ck="${fl.k}"><span class="en-fl">${fl.l}</span><span class="en-fi"><span class="seg en-seg${lg ? ' v' : ''}" role="group" aria-label="${esc(inc.k + ') ' + strip(fl.l))}">${fl.ch.map(c => `<button type="button" data-cv="${inc.k}:${fl.k}:${c.v}" aria-pressed="${ST.A[fl.k] === String(c.v)}">${c.l}</button>`).join('')}</span><span class="en-st" aria-hidden="true"></span></span></div>`; }
   const id = `en-${inc.k}-${fl.k}`, v = ST.A[fl.k] || '';
   return `<label class="en-f" for="${id}"><span class="en-fl">${fl.l}</span><span class="en-fi"><input id="${id}" data-ans data-k="${fl.k}" data-inc="${inc.k}" data-label="${esc(inc.k + ') ' + strip(fl.l))}" value="${esc(v)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(strip(fl.l))}"${fl.K ? ' placeholder="con K"' : ''}>${fl.u ? `<span class="en-u">${fl.u}</span>` : ''}${fl.inf && !ST.done ? `<button type="button" class="btn sm en-inf" data-inf="${fl.k}" title="Escribir ∞ (infinito)" aria-label="Escribir infinito">∞</button>` : ''}<span class="en-st" aria-hidden="true"></span></span><span class="en-pv" data-pv="${fl.k}"></span></label>`;
 }
 function render(){
-  const { def, P } = X, T = TEMAS.find(t => t.n === def.tema), ex = ST.mode === 'x', xm = !!(ST.xm && XM), fails = !ex && !def.incOf ? pendOf(def.id) : {};
+  const { def, P } = X, T = TEMAS.find(t => t.n === def.tema), ex = ST.mode === 'x', xm = !!(ST.xm && XM), fails = !ex && (!def.incOf || def.stableK) ? pendOf(def.id) : {};
   const datos = X.tarea ? 'Caso de la tarea (' + (P.caso || 'P1') + ')' : 'Variante #' + X.seed + (P.tipo && def.casos ? ' · ' + TIPO[P.tipo] : '');
   BOX.innerHTML = `
   <div class="en-top">
@@ -406,7 +408,7 @@ const answered = i => { const A = XM && XM.A[i]; return !!A && Object.values(A).
 /* fallos pendientes de cada inciso de un ejercicio → {inciso: n} */
 const pendOf = id => { const it = M.pending(EJ).find(x => x.id === id); return it ? Object.fromEntries(it.ks) : {}; };
 const XC = { all: 'Todo', b: 'Temas 1–12', c: 'Temas 13–16', r: 'Routh y error', err: 'Mis errores' };
-const minsOf = def => def.tema === 16 ? 25 : def.tema === 17 ? 15 : def.tema >= 18 ? 6 : def.tema >= 13 ? 8 : 5;
+const minsOf = def => def.tema === 16 ? 25 : def.tema === 17 ? 15 : def.tema === 20 ? 7 : def.tema >= 18 ? 6 : def.tema >= 13 ? 8 : 5;
 function examCard(P, D){
   const last = Array.isArray(D.xh) && D.xh[0], n = +P.xn, ex = XM && XM.done ? XM : null;
   const seg = (k, opts) => `<div class="seg" data-pref="${k}" role="group">${opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(P[k]) === v}">${l}</button>`).join('')}</div>`;
@@ -472,7 +474,7 @@ function p9Paint(g){
   BOX.querySelectorAll('.en-p9 [data-p9]:not([data-p9="f"])').forEach(b => {
     const ks = X.def.inc.filter(c => c.step === +b.dataset.p9).map(c => c.k);
     const sts = ks.map(k => g ? (g.inc[k] || {}).st : ST.ck[k]), ok = s => s === 'ok' || s === 'arr';
-    b.dataset.st = ex ? (X.def.inc.some(c => c.step === +b.dataset.p9 && M.fields(c, X.P).some(fl => String(ST.A[fl.k] == null ? '' : ST.A[fl.k]).trim())) ? 'part' : '')
+    b.dataset.st = ex ? (X.def.inc.some(c => c.step === +b.dataset.p9 && M.fields(c, X.P).some(fl => M.isRouth(fl) ? Object.keys(ST.A).some(k => k.startsWith(fl.k + '.') && String(ST.A[k]).trim()) : String(ST.A[fl.k] == null ? '' : ST.A[fl.k]).trim())) ? 'part' : '')
       : sts.length && sts.every(ok) ? 'ok' : sts.some(s => s === 'no' || s === 'err') ? 'no' : sts.some(ok) ? 'part' : '';
   });
 }
@@ -481,7 +483,7 @@ function examItems(P){
   const n = +P.xn || 6, shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let ids;
   if (P.xc === 'err') { const L = M.pending(EJ).map(x => x.id); ids = L.slice(0, n).concat(shuf(EJ.map(d => d.id).filter(id => !L.includes(id)))).slice(0, n); }
-  else ids = shuf(EJ.filter(d => P.xc === 'b' ? d.tema <= 12 || d.tema === 17 : P.xc === 'c' ? d.tema >= 13 && d.tema <= 16 : P.xc === 'r' ? d.tema === 18 || d.tema === 19 : true).map(d => d.id)).slice(0, n);
+  else ids = shuf(EJ.filter(d => P.xc === 'b' ? d.tema <= 12 || d.tema === 17 || d.tema === 20 : P.xc === 'c' ? d.tema >= 13 && d.tema <= 16 : P.xc === 'r' ? d.tema === 18 || d.tema === 19 : true).map(d => d.id)).slice(0, n);
   ids.sort((a, b) => EJ.findIndex(d => d.id === a) - EJ.findIndex(d => d.id === b));
   return ids.map(id => { const d = byId(id); return { e: id, seed: P.xd === 'v' ? M.newSeed() : d.casos ? -d.casos[Math.floor(Math.random() * d.casos.length)] : 0 }; });
 }

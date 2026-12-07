@@ -1644,3 +1644,34 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
   hacer clic sin comprobar ni al pasar el mouse; sí tras «Comprobar» + clic y con la solución + clic; se apaga al editar; examen sin nada;
   sin errores de consola ni desbordes.
 
+
+## Hecho (v92): Entrenar · tema 20 «Comparación de polos» + tablas de Routh con todas sus columnas
+
+- Versiones: `ui.js?v=15` (importa `motor.js?v=7`, `ejercicios.js?v=13`, `rtexp.js?v=3`), `entrenar.css?v=14`, `parcial.js?v=4` (importa
+  `motor.js?v=7`, `rtexp.js?v=3`), `ejercicios.js` importa `rherr.js?v=3`. index.html carga `ui.js?v=15`, `entrenar.css?v=14`, `parcial.js?v=4`.
+  **36 ejercicios.** Tema 20 entra en el examen «Temas 1–12» (con el 17); 7 min por ejercicio.
+- **`compara`** (`casos: [1…7]`, `stableK`): dos o tres pares A, B, (C) (variantes: 3 sistemas con prob. 0.6). a) por par, qué cambió
+  (`mvOf`: `sg` horizontal = cambia σ, mismo ω_d · `wd` vertical = cambia ω_d, mismo σ · `z` sobre el círculo = mismo ω_n · `wn` sobre la
+  recta = mismo ζ/%OS · `lg` diagonal = ganancia de P1) y qué quedó igual; b) más rápido (T_s), pico antes (T_p), más sobrepaso, con opción
+  «Iguales» (v = 0); c–e) σ, ω_d, ζ, ω_n, T_s, T_p, %OS de cada sistema (±1 %). Casos: sin compensar vs compensado de cada práctica
+  (`cmpCaso`, usa los generadores del tema 13 con `tarea`); P1: A = −2.0285 ± j2.7677, B = −1.9845 ± j2.8613 (K del 10 %); P2–P7 = mismo %OS.
+  Solución: `figCmp` (pares con recta de ζ, recta de σ, franja de ω_d, círculo de ω_n; lo que quedó igual en verde) + `figSteps`
+  (respuestas al escalón juntas con T_s y pico).
+- **`ubica`** (`casos: [4…7]`): polo de partida A + requisito (`reqTxt`: «la mitad de T_s con el mismo %OS», «el mismo T_p con menos
+  amortiguamiento: %OS = …», etc.; tipos `tsF, tpF, osTs, tpTs, osWn, tsTp, osTp`). a) movimiento, b) σ_B y ω_B, c) B en el plano s (sym,
+  snap según la vista, abs 0.45·snap), d) T_s, T_p, %OS de B con arrastre. P4: −1.2044 ± j2.0648 → −3.6133 ± j6.1943.
+- **Tablas de Routh con todas sus columnas** (pedido: «no borres las columnas de ceros, yo indicaré cuando es 0; deja solo las columnas
+  necesarias para escribir todas las s»): `RL(N, r)` = ⌈(N+1)/2⌉ para todas las filas en `rherr.js`, `parcial.js`, `rtexp.js` y `ui.js`
+  (antes ⌈(N+1−r)/2⌉ y el resto eran celdas `en-0`/`pp-0` sin casilla). Las celdas que valen 0 se escriben; vacías = sin contestar.
+  «Una fila × positivo» solo cuenta si la fila tiene 2 o más celdas distintas de cero (o K/ε) (`canSc` en `motor.js` y `parcial.js`).
+  Tema 6 (`routh`, inciso b) y paso 7 de `lgdr9` (si el grado es 2 o 3) piden la tabla con K con la casilla `rt` del motor
+  (`rt: {N, K, ts: KV, c: rtC(D, N)}`, solución `RHX.tabK`). `rtexp.symRT` acepta coeficientes `[b, a]` = b·K + a.
+  **Corregido:** el MCD de polinomios (`pgcd` en rtexp/parcial/rherr) comparaba el residuo consigo mismo y nunca cancelaba factores
+  (la celda s⁰ salía (K² − 432K − 23040)/(K − 480) en vez de K + 48).
+- **Ceros en los arreglos mostrados:** las celdas vacías de los arreglos de Routh ahora dicen 0 (Entrenar, F9/`formulas-9-pasos.pdf`,
+  24 arreglos de la Resolución paso a paso de P1–P7 y la tabla de la sección 13 del formulario; `formulario-ejemplos.js` vuelto a correr).
+  P6 y P7 (4.º orden) muestran el arreglo completo, no solo la primera columna. Las tablas de Routh que vienen del Word del usuario
+  (secciones `pNw`) no se tocaron. `practicas.pdf` y `formulas-9-pasos.pdf` regenerados.
+- Probado: Node (caso + 300 variantes de los 36 ejercicios con respuestas correctas → 100 %, salvo `errtipo`/`errk`, que el script de prueba
+  no sabe llenar: polos repetidos y respuestas en función de K) y Playwright a 390 px (táctil, claro/oscuro) y 1440 px: compara, ubica, routh,
+  lgdr9, rhpol, rhlazo, rheps, rhzero al 100 %; 1.er parcial con ceros escritos ✓, fila × 2 ✓, ceros vacíos = falta; sin errores de KaTeX ni consola.
