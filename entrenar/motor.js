@@ -251,7 +251,7 @@ export function build(def, seed){
   seed = +seed || 0;
   /* semilla 0 = caso de la tarea; semilla −N = caso de la práctica N (ejercicios con def.casos, etapa 5); > 0 = variante */
   const tarea = seed <= 0;
-  const P = def.gen(rng(seed > 0 ? seed : 1), tarea ? (seed < 0 ? -seed : true) : false);
+  const P = def.gen(rng(seed > 0 ? seed : 1), tarea ? (seed < 0 ? -seed : true) : false, seed);
   /* etapa 6: ejercicios cuyos incisos dependen de los datos (tema 16) → copia de la definición con su lista */
   if (def.incOf) def = Object.assign({}, def, { inc: def.incOf(P) });
   return { def, seed, tarea, P };
@@ -315,6 +315,35 @@ export function grade(X, answers, only){
 const differs = (S, Sc, fs) => fs.some(fl => !same(Sc[fl.k], S[fl.k], fl));
 /* casillas de un inciso (pueden depender de la variante: f puede ser una función de P) */
 export const fields = (inc, P) => typeof inc.f === 'function' ? inc.f(P) : inc.f;
+
+/* ------------------------------------------------------------------ v93 · solución vista
+   Abrir «Ver solución» quita el inciso de la calificación solo si se abre ANTES de comprobarlo bien. Si ya se comprobó bien
+   (Comprobar dio ✓, con o sin arrastre) y sigue igual, se guarda su respuesta en st.sv[inciso] y sigue contando; si después se
+   cambia, ya no cuenta (se vio la solución). st = intento en curso {A, ck, seen, sv}. */
+export function incSnap(X, A, k){
+  const inc = X.def.inc.find(i => i.k === k); if (!inc) return '';
+  return JSON.stringify(fields(inc, X.P).flatMap(fl => isRouth(fl) ? Object.keys(A).filter(q => q.startsWith(fl.k + '.')).sort().map(q => [q, String(A[q] == null ? '' : A[q]).trim()])
+    : [[fl.k, String(A[fl.k] == null ? '' : A[fl.k]).trim()]]));
+}
+const okSt = s => s === 'ok' || s === 'arr';
+/* al tocar «Ver solución»: 'kept' (ya estaba comprobado bien, sigue contando) o 'seen' (no cuenta) */
+export function openSol(X, st, k){
+  st.seen = st.seen || {}; st.sv = st.sv || {};
+  if (st.seen[k]) return 'seen';
+  if (st.sv[k] != null) return incSnap(X, st.A, k) === st.sv[k] ? 'kept' : 'seen';
+  const r = grade(X, st.A).inc[k];
+  if (r && okSt(r.st) && okSt((st.ck || {})[k])) { st.sv[k] = incSnap(X, st.A, k); return 'kept'; }
+  st.seen[k] = 1; return 'seen';
+}
+/* incisos que no cuentan por la solución vista → {inciso: 1} */
+export function seenOf(X, st){
+  const o = {}; if (!st) return o;
+  Object.keys(st.seen || {}).forEach(k => { if (st.seen[k]) o[k] = 1; });
+  Object.entries(st.sv || {}).forEach(([k, v]) => { if (incSnap(X, st.A || {}, k) !== v) o[k] = 1; });
+  return o;
+}
+/* ¿la solución de este inciso está abierta? */
+export const solOpen = (st, k) => !!(st && ((st.seen && st.seen[k]) || (st.sv && st.sv[k] != null)));
 
 /* ------------------------------------------------------------------ guardado */
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

@@ -17,6 +17,7 @@
    v89: temas 18 (Routh‑Hurwitz) y 19 (error en estado estable) en entrenar/rherr.js (como el 1.er parcial).
    ===================================================================================================== */
 import { TEMAS_RH, EJ_RH, RHX } from './rherr.js?v=3';
+import { RX } from './rtexp.js?v=4';
 
 export const TEMAS = [
   { n: 1,  t: 'Polos, ceros y tipo en el plano s', e: 4 },
@@ -1413,6 +1414,22 @@ const ang9 = (P, s) => P.ZZ.reduce((a, z) => a + argC(cSub(s, z)), 0) - P.PP.red
 const mag9 = (P, s) => P.PP.reduce((a, p) => a * cAbs(cSub(s, p)), 1) / P.ZZ.reduce((a, z) => a * cAbs(cSub(s, z)), 1);
 const on9 = (x, P) => P.pr.concat(P.zr).filter(v => v > x + 1e-9).length % 2 === 1;
 const K9 = (P, x) => -peval(P.D, x) / peval(P.N, x);
+/* v93 · ¿σ coincide con un polo o cero real? (las raíces de N·D′ − N′·D que caen en un polo o cero múltiple no son ruptura) */
+const atPZ9 = (P, x) => P.crit.some(v => Math.abs(v - x) < 1e-4);
+/* tramos del eje real: de dos en dos (contando la multiplicidad); se quitan los de largo 0 y se juntan los que se tocan
+   (un polo doble dentro de un tramo: (−∞, −2] y [−2, 0] → (−∞, 0]) */
+function segs9(crit){
+  const S = []; for (let i = 0; i < crit.length; i += 2) S.push([crit[i], i + 1 < crit.length ? crit[i + 1] : -Infinity]);
+  const out = [];
+  S.forEach(s => { if (Math.abs(s[0] - s[1]) < 1e-9) return; const l = out[out.length - 1]; if (l && Math.abs(l[1] - s[0]) < 1e-9) l[1] = s[1]; else out.push(s.slice()); });
+  return out;
+}
+/* polinomio c(s) evaluado en s = jω → [parte real, parte imaginaria] como polinomios en ω (mayor a menor) */
+function jw9(c){
+  const n = c.length - 1, re = Array(n + 1).fill(0), im = Array(n + 1).fill(0);
+  c.forEach((a, i) => { const p = n - i, j = n - p; [() => { re[j] += a; }, () => { im[j] += a; }, () => { re[j] -= a; }, () => { im[j] -= a; }][p % 4](); });
+  return [re, im];
+}
 /* primer punto de la recta de ζ (desde el origen) que cumple la condición de ángulo */
 function design9(P, z){
   const tn = Math.tan(Math.acos(z)), f = sg => w180(ang9(P, { re: -sg, im: sg * tn }) + 180);
@@ -1428,18 +1445,22 @@ function design9(P, z){
   }
   return null;
 }
-/* cruce con jω por Routh: s³ + a₂s² + a₁s + a₀ con aᵢ = dᵢ + nᵢK → a₂a₁ − a₀ = AK² + BK + C = 0 (grado 2: a₁ = 0) */
+/* cruce con jω (v93: cualquier orden). Con s = jω, D(jω) + K·N(jω) = 0 pide K real: Im(D·N̄) = 0 ⇒ ω·G(ω²) = 0; con cada ω > 0,
+   K = −Re(D·N̄)/|N|² (solo K > 0). En 3.er orden también guarda A, B, C de a₂a₁ − a₀ = AK² + BK + C (la explicación por Routh). */
 function cross9(P){
   const d = P.D, N = Array(d.length - P.N.length).fill(0).concat(P.N), deg = d.length - 1;
-  if (deg === 3) {
-    const [, d2, d1, d0] = d, [, n2, n1, n0] = N, A = n2 * n1, B = d2 * n1 + d1 * n2 - n0, C = d2 * d1 - d0;
-    let ks = Math.abs(A) < 1e-12 ? (Math.abs(B) < 1e-12 ? [] : [-C / B]) : (() => { const q = B * B - 4 * A * C; return q < 0 ? [] : [(-B - Math.sqrt(q)) / (2 * A), (-B + Math.sqrt(q)) / (2 * A)]; })();
-    ks = ks.filter(K => K > 1e-9 && d2 + n2 * K > 0 && (d0 + n0 * K) / (d2 + n2 * K) > 1e-9).sort((x, y) => x - y);
-    return { deg, A, B, C, N, n: ks.length, K: ks.length ? ks[0] : null, w: ks.length ? Math.sqrt((d0 + n0 * ks[0]) / (d2 + n2 * ks[0])) : null };
-  }
-  if (deg === 2) { const [, d1, d0] = d, [, n1, n0] = N, K = Math.abs(n1) > 1e-12 ? -d1 / n1 : -1, ok = K > 1e-9 && d0 + n0 * K > 0;
-    return { deg, N, n: ok ? 1 : 0, K: ok ? K : null, w: ok ? Math.sqrt(d0 + n0 * K) : null }; }
-  return { deg, N, n: 0, K: null, w: null };
+  const [Dr, Di] = jw9(d), [Nr, Ni] = jw9(N), F = padd(pmul(Di, Nr), pscale(pmul(Dr, Ni), -1));
+  /* F es impar en ω: F = ω·G(ω²) */
+  const L = F.length - 1, G = []; F.forEach((a, i) => { const p = L - i; if (p % 2 === 1) G[(p - 1) / 2] = a; });
+  const Gd = []; for (let j = G.length - 1; j >= 0; j--) Gd.push(G[j] || 0);
+  const us = Gd.length > 1 && Gd.some(v => Math.abs(v) > 1e-12) ? roots(Gd).filter(w => Math.abs(w.im) < 1e-6 * Math.max(1, Math.abs(w.re)) && w.re > 1e-9).map(w => w.re) : [];
+  const xs = [];
+  us.forEach(u => { const w = Math.sqrt(u), dr = peval(Dr, w), di = peval(Di, w), nr = peval(Nr, w), ni = peval(Ni, w), m = nr * nr + ni * ni; if (m < 1e-12) return;
+    const K = -(dr * nr + di * ni) / m; if (K > 1e-9 && !xs.some(x => Math.abs(x.K - K) < 1e-6 * Math.max(1, K))) xs.push({ K, w }); });
+  xs.sort((a, b) => a.K - b.K);
+  const o = { deg, N, n: xs.length, K: xs.length ? xs[0].K : null, w: xs.length ? xs[0].w : null, all: xs };
+  if (deg === 3) { const [, d2, d1, d0] = d, [, n2, n1, n0] = N; Object.assign(o, { A: n2 * n1, B: d2 * n1 + d1 * n2 - n0, C: d2 * d1 - d0 }); }
+  return o;
 }
 /* todo lo del trazo a partir de la planta */
 function mk9(L){
@@ -1449,24 +1470,29 @@ function mk9(L){
   P.D = polyR(P.pr, P.pc); P.N = polyR(P.zr, P.zc);
   P.R = padd(pmul(P.N, pder(P.D)), pscale(pmul(pder(P.N), P.D), -1));
   P.crit = P.pr.concat(P.zr).sort((a, b) => b - a);
-  P.S = []; for (let i = 0; i < P.crit.length; i += 2) P.S.push([P.crit[i], i + 1 < P.crit.length ? P.crit[i + 1] : -Infinity]);
+  P.S = segs9(P.crit);
+  /* polos y ceros reales repetidos (polo doble) */
+  P.mult = []; P.crit.forEach(v => { const q = P.crit.filter(x => Math.abs(x - v) < 1e-9).length; if (q > 1 && !P.mult.some(m => Math.abs(m.x - v) < 1e-9)) P.mult.push({ x: v, q, t: P.pr.includes(v) ? 'p' : 'z' }); });
   P.sa = (sum(P.PP.map(w => w.re)) - sum(P.ZZ.map(w => w.re))) / (P.n - P.m);
   P.rr = realRoots(P.R).filter((x, i, a) => !i || Math.abs(x - a[i - 1]) > 1e-6);
-  P.rb = P.rr.filter(x => on9(x, P));
+  P.rb = P.rr.filter(x => on9(x, P) && !atPZ9(P, x));
   if (P.rb.length) { const x = P.rb[0], e = 1e-3; P.kb = Math.abs(K9(P, x)); P.ty = K9(P, x) >= Math.max(K9(P, x - e), K9(P, x + e)) ? 1 : 2; }
+  P.rbt = P.rb.map(x => { const e = 1e-3; return K9(P, x) >= Math.max(K9(P, x - e), K9(P, x + e)) ? 1 : 2; });
   P.cr = cross9(P);
   P.os = L.zg ? osOf(L.zg) : L.os; P.z_ = L.zg || zetaOf(L.os); P.zg = !!L.zg;
   const d = design9(P, P.z_);
   if (d) { P.s0 = { re: +(-d.sg).toFixed(4), im: +d.wd.toFixed(4) }; P.K0 = mag9(P, P.s0); P.cl = roots(padd(P.D, pscale(P.N, P.K0))); }
-  /* complejo de salida (polo) o de llegada (cero) */
-  if (P.pc.length) P.dp = { t: 'p', q: P.pc[0] };
-  else if (P.zc.length) P.dp = { t: 'z', q: P.zc[0] };
+  /* complejos de salida (polos) y de llegada (ceros): uno por par (el de arriba) */
+  P.dps = P.pc.map(q => ({ t: 'p', q })).concat(P.zc.map(q => ({ t: 'z', q })));
+  P.dp = P.dps[0];
   /* vista para los planos y la gráfica */
   const xs = [0].concat(P.PP.map(w => w.re), P.ZZ.map(w => w.re), P.rb, P.s0 ? [P.s0.re] : [], (P.cl || []).map(w => w.re), P.n - P.m > 1 ? [P.sa] : []);
   const ys = [1].concat(P.PP.map(w => Math.abs(w.im)), P.ZZ.map(w => Math.abs(w.im)), P.s0 ? [P.s0.im] : [], (P.cl || []).map(w => Math.abs(w.im)), P.cr.w ? [P.cr.w] : []);
   let x0 = Math.floor(Math.min(...xs)) - 1; const x1 = Math.max(1, Math.ceil(Math.max(...xs)) + 1); if (x1 - x0 < 7) x0 = x1 - 7;
   const ym = Math.max(2, Math.ceil(Math.max(...ys)) + 1);
   P.view = { x0, x1, y0: -ym, y1: ym };
+  /* tabla de Routh con K para el paso 7 (grado 2 a 4) */
+  P.rt7 = P.cr.deg >= 2 && P.cr.deg <= 4 ? RHX.tabK(K => padd(P.D, pscale(P.N, K)), KV) : null;
   return P;
 }
 /* variante: se descartan las que no se leen bien (ruptura pegada a un polo, dos cruces con jω, punto de diseño raro…) */
@@ -1494,6 +1520,56 @@ function gen9(r){
     return P;
   }
   return mk9(Object.assign({ caso: 'P1' }, CASO9[1]));
+}
+/* v93 · casos difíciles del trazo (semilla > HARD9): salida y llegada en el mismo LGDR, dos rupturas, polos complejos (salida),
+   ceros complejos (llegada), los dos a la vez, polo doble, cero en el origen o a la derecha de los polos; n − m = 1…4, con y sin
+   cruce con jω (Routh de 3.er y 4.º orden). Se descartan los que no se leen bien. */
+export const HARD9 = 1000000;
+const HD9 = {
+  sl: 'Ruptura y llegada en el eje real', ci: 'Círculo: ruptura y llegada', dr: 'Dos puntos de ruptura (4.º orden)', pc: 'Polos complejos: ángulo de salida',
+  zc: 'Ceros complejos: ángulo de llegada', pz: 'Salida y llegada (polo y cero complejos)', db: 'Polo doble', z0: 'Cero en el origen', zr: 'Cero a la derecha de los polos'
+};
+function gen9h(r){
+  const kinds = ['sl', 'ci', 'dr', 'dr', 'pc', 'pc', 'zc', 'pz', 'db', 'db', 'z0', 'zr'];
+  /* se elige el tipo una vez y se intenta varias veces con él (así los tipos que se descartan más no salen menos) */
+  let kd = r.pick(kinds);
+  for (let g = 0; g < 1200; g++) {
+    if (g && g % 200 === 0) kd = r.pick(kinds);
+    const L = { os: r.int(5, 25) };
+    if (kd === 'sl') { const p1 = r.int(0, 2), p2 = p1 + r.int(1, 3), z1 = p2 + r.int(1, 3), z2 = z1 + r.int(1, 3), p3 = z2 + r.int(2, 6);
+      L.pr = [-p1, -p2, -p3]; L.zr = [-z1, -z2]; }
+    else if (kd === 'ci') { const p = r.distinct(2, 0, 5).sort((a, b) => a - b); L.pr = p.map(v => -v); L.zr = [-r.int(p[1] + 1, p[1] + 6)];
+      if (r() < 0.5) L.pr.push(-r.int(p[1] + 8, p[1] + 14)); }
+    else if (kd === 'dr') { const a = r.int(0, 2), b = a + r.int(1, 3), c = b + r.int(2, 5), dd = c + r.int(1, 3); L.pr = [-a, -b, -c, -dd]; }
+    else if (kd === 'pc') { L.pr = r.distinct(r() < 0.6 ? 2 : 1, 0, 7).sort((a, b) => a - b).map(v => -v); L.pc = [cpx(-r.int(1, 5), r.int(1, 4))];
+      if (r() < 0.4) { let z; do { z = r.int(1, 10); } while (L.pr.includes(-z)); L.zr = [-z]; } }
+    else if (kd === 'zc') { L.pr = r.distinct(3, 0, 8).sort((a, b) => a - b).map(v => -v); L.zc = [cpx(-r.int(1, 6), r.int(1, 4))]; }
+    else if (kd === 'pz') { L.pr = [-r.int(0, 6)]; L.pc = [cpx(-r.int(1, 5), r.int(1, 4))]; L.zc = [cpx(-r.int(1, 7), r.int(1, 5))]; }
+    else if (kd === 'db') { const a = r.int(0, 3), b = a + r.int(1, 4); L.pr = [-a, -b, -b];
+      if (r() < 0.4) L.pr.push(-(b + r.int(2, 6))); else if (r() < 0.4) L.zr = [-(b + r.int(2, 8))]; }
+    else if (kd === 'z0') { L.pr = r.distinct(r() < 0.6 ? 3 : 4, 1, 9).sort((a, b) => a - b).map(v => -v); L.zr = [0]; }
+    else { const z = r.int(1, 2); L.pr = r.distinct(r() < 0.6 ? 3 : 2, z + 1, z + 9).sort((a, b) => a - b).map(v => -v); L.zr = [-z]; }
+    /* si la recta de ζ no corta el LGDR (círculos chicos, ramas reales) se prueba con otro %OS */
+    let P = mk9(L);
+    for (const os of [10, 20, 15, 5, 25, 30, 40]) { if (P.s0 && P.s0.im >= 0.5) break; L.os = os; P = mk9(L); }
+    P.hd = HD9[kd]; P.hk = kd;
+    if (P.n - P.m < 1 || P.n > 4 || P.R.length - 1 > 4) continue;   // la calculadora resuelve hasta grado 4
+    if (!P.s0 || P.s0.im < 0.5 || P.s0.im > 15 || P.cr.n > 1) continue;
+    if (P.view.x1 - P.view.x0 > 30 || P.view.y1 > 18) continue;
+    if (P.rr.length > 5 || P.rr.some((x, i) => i && Math.abs(x - P.rr[i - 1]) < 0.15)) continue;
+    if (P.rb.some(x => P.PP.concat(P.ZZ).some(w => Math.hypot(x - w.re, w.im) < 0.2))) continue;
+    if (P.cr.K && (P.cr.K > 5000 || P.cr.w > 15)) continue;
+    if (P.dps.some(o => Math.abs(w180(depOf(P, o.q, o.t))) < 3)) continue;
+    if (P.cr.deg >= 2 && P.cr.deg <= 4 && !P.rt7) continue;
+    /* lazo cerrado estable con K pequeña (todos los polos de G a la izquierda o en el origen) y con K₀ */
+    if (P.cl && P.cl.some(w => w.re > -1e-6)) continue;
+    if (kd === 'sl' || kd === 'ci') { if (!P.rbt.includes(1) || !P.rbt.includes(2)) continue; }
+    if (kd === 'dr' && P.rbt.filter(t => t === 1).length < 2) continue;
+    if (kd === 'db' && !P.rr.some(x => atPZ9(P, x))) continue;
+    if (kd === 'pz' && (!P.pc.length || !P.zc.length)) continue;
+    return P;
+  }
+  return gen9(r);
 }
 /* ángulo de salida (polo complejo q) o de llegada (cero complejo q): 180° + Σ∠ceros − Σ∠otros polos (o al revés) */
 const others9 = (P, q, t) => ({ ps: P.PP.filter(w => t !== 'p' || Math.hypot(w.re - q.re, w.im - q.im) > 1e-9), zs: P.ZZ.filter(w => t !== 'z' || Math.hypot(w.re - q.re, w.im - q.im) > 1e-9) });
@@ -1530,7 +1606,9 @@ function fig9(P, o){
   if (o.to) P.PP.concat(P.ZZ).forEach(w => { if (Math.hypot(w.re - o.to.re, w.im - o.to.im) > 1e-9) s += `<path class="fg-v" d="M${X(w.re)} ${Y(w.im)}L${X(o.to.re)} ${Y(o.to.im)}"/>`; });
   P.PP.forEach(w => { const x = +X(w.re), y = +Y(w.im), r = 5; s += `<path class="fg-p" d="M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}"/>`; });
   P.ZZ.forEach(w => { s += `<circle class="fg-z" cx="${X(w.re)}" cy="${Y(w.im)}" r="5.5"/>`; });
-  (o.rb || []).forEach(x => { s += `<circle class="fg-m" cx="${X(x)}" cy="${Y(0)}" r="4"/>`; });
+  (o.rb || []).forEach((x, i) => { const ll = P.rbt && P.rbt[P.rb.indexOf(x)] === 2; s += `<circle class="fg-m${ll ? ' ll' : ''}" cx="${X(x)}" cy="${Y(0)}" r="4"/>`; });
+  /* v93 · polo o cero múltiple: «×2» */
+  (P.mult || []).forEach(m => { s += `<text class="fg-mu" x="${(+X(m.x) + 6).toFixed(1)}" y="${(+Y(0) - 7).toFixed(1)}">${m.t === 'p' ? '×' : '○'}${m.q}</text>`; });
   if (o.cr && P.cr.w) [1, -1].forEach(q => { s += `<circle class="fg-m" cx="${X(0)}" cy="${Y(q * P.cr.w)}" r="4"/>`; });
   (o.cl || []).forEach(w => { const x = +X(w.re), y = +Y(w.im); s += `<rect class="fg-q" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1.5"/>`; });
   if (o.s0) s += `<circle class="fg-s" cx="${X(o.s0.re)}" cy="${Y(o.s0.im)}" r="4.5"/><text class="fg-sl" x="${(+X(o.s0.re) + 8).toFixed(1)}" y="${(+Y(o.s0.im) - 6).toFixed(1)}">${o.sl || 's₀'}</text>`;
@@ -1551,15 +1629,20 @@ const RULE9 = [
 const rule9 = n => `<details class="en-rule"><summary>Regla · Paso ${n}</summary><p>${RULE9[n - 1]}</p></details>`;
 const sec9 = n => `Paso ${n} · ${P9N[n - 1]}`;
 const lst = (a, h) => a.map(v => h.tx(h.n(v))).join(', ');
+/* v93 · «s = −2 (doble), s = −1 ± j2» a partir de la lista completa de raíces */
+const lst9 = (W, h) => { const out = [];
+  W.filter(w => w.im >= 0).forEach(w => { const q = W.filter(u => Math.abs(u.re - w.re) < 1e-9 && Math.abs(u.im - w.im) < 1e-9).length, t = `s = ${zTx(w).replace('+ j', '\\pm j')}${q > 1 ? `\\;(${q === 2 ? '\\text{doble}' : '\\text{triple}'})` : ''}`;
+    if (!out.includes(t)) out.push(t); });
+  return out.join(',\\; '); };
 
 /* ---- incisos ---- */
 function inc9(P){
   const I = [], add = (step, o) => { if (!I.some(i => i.step === step)) { o.sec = sec9(step); const q = o.q; o.q = (P, h) => rule9(step) + q(P, h); } o.step = step; I.push(o); };
   /* 1 · ramas */
-  add(1, { q: (P, h) => `Ubica los <b>polos (×)</b> y los <b>ceros (○)</b> finitos de ${h.tx('G(s)')} en el plano s.${P.pc.length || P.zc.length ? ' Los complejos van en par conjugado: basta con ubicar el de arriba.' : ''}`,
+  add(1, { q: (P, h) => `Ubica los <b>polos (×)</b> y los <b>ceros (○)</b> finitos de ${h.tx('G(s)')} en el plano s.${P.pc.length || P.zc.length ? ' Los complejos van en par conjugado: basta con ubicar el de arriba.' : ''}${P.mult.length ? ' Un polo (o cero) <b>doble</b> se ubica <b>dos veces</b> en el mismo punto.' : ''}`,
     f: [{ k: 'pz1', l: 'Polos y ceros de G(s)', plane: true, marks: ['x', 'o'], sym: true, snap: 0.5, abs: 0.2, tol: 0.02, max: 8 }],
     sol: P => ({ pz1: P.PP.map(w => ({ t: 'x', re: w.re, im: w.im })).concat(P.ZZ.map(w => ({ t: 'o', re: w.re, im: w.im }))) }),
-    how: (P, A, S, h) => `<p><b>Polos:</b> ${h.tx(`${fac9(P.pr, P.pc, h)} = 0`)} → ${h.tx(P.PP.filter(w => w.im >= 0).map(w => `s = ${zTx(w).replace('+ j', '\\pm j')}`).join(',\\; '))}.</p><p><b>Ceros:</b> ${P.m ? `${h.tx(`${fac9(P.zr, P.zc, h)} = 0`)} → ${h.tx(P.ZZ.filter(w => w.im >= 0).map(w => `s = ${zTx(w).replace('+ j', '\\pm j')}`).join(',\\; '))}` : 'el numerador es solo K: no hay ceros finitos'}.</p>` });
+    how: (P, A, S, h) => `<p><b>Polos:</b> ${h.tx(`${fac9(P.pr, P.pc, h)} = 0`)} → ${h.tx(lst9(P.PP, h))}.</p><p><b>Ceros:</b> ${P.m ? `${h.tx(`${fac9(P.zr, P.zc, h)} = 0`)} → ${h.tx(lst9(P.ZZ, h))}` : 'el numerador es solo K: no hay ceros finitos'}.</p>${P.mult.length ? `<p>${P.mult.map(m => `${h.tx(`s = ${h.n(m.x)}`)} es ${m.t === 'p' ? 'un polo' : 'un cero'} ${m.q === 2 ? 'doble' : 'triple'}: cuenta ${m.q} veces (para n, para el eje real y para las asíntotas).`).join(' ')}</p>` : ''}` });
   add(1, { q: () => 'Cuenta los polos finitos n, los ceros finitos m y el número de <b>ramas</b> del LGDR.',
     f: [{ k: 'n1', l: 'n (polos)', abs: 0.01 }, { k: 'm1', l: 'm (ceros)', abs: 0.01 }, { k: 'r1', l: 'Ramas', abs: 0.01 }],
     sol: (P, A) => ({ n1: P.n, m1: P.m, r1: Math.max(A.n1 != null ? A.n1 : P.n, A.m1 != null ? A.m1 : P.m) }),
@@ -1575,7 +1658,7 @@ function inc9(P){
   add(3, { q: P => `Escribe los tramos del eje real que pertenecen al LGDR, de derecha a izquierda (cada extremo es un polo o un cero real).${P.S.some(s => s[1] === -Infinity) ? ' El último se va a −∞: escribe solo dónde empieza.' : ''}${P.pc.length || P.zc.length ? ' Los polos o ceros complejos no cuentan.' : ''}`,
     f: P => P.S.flatMap((s, j) => s[1] === -Infinity ? [{ k: 'inf3', l: 'Tramo a −∞ empieza en σ =', abs: 0.02 }] : [{ k: 'd3_' + j, l: `Tramo ${j + 1}: de σ =`, abs: 0.02 }, { k: 'i3_' + j, l: 'a σ =', abs: 0.02 }]),
     sol: P => { const o = {}; P.S.forEach((s, j) => { if (s[1] === -Infinity) o.inf3 = s[0]; else { o['d3_' + j] = s[0]; o['i3_' + j] = s[1]; } }); return o; },
-    how: (P, A, S, h) => `<p>Polos y ceros <b>reales</b> de derecha a izquierda: ${lst(P.crit, h)}${P.pc.length || P.zc.length ? ' (los complejos se ignoran)' : ''}. Se toman de dos en dos: del 1.º al 2.º, del 3.º al 4.º…; si sobra uno, de ahí a −∞. Así cada punto de un tramo tiene un número impar de ellos a su derecha.</p><p>${P.S.map(s => h.tx(s[1] === -Infinity ? `(-\\infty,\\; ${h.n(s[0])}]` : `[${h.n(s[1])},\\; ${h.n(s[0])}]`)).join(' y ')}</p>` });
+    how: (P, A, S, h) => `<p>Polos y ceros <b>reales</b> de derecha a izquierda: ${lst(P.crit, h)}${P.pc.length || P.zc.length ? ' (los complejos se ignoran)' : ''}. Se toman de dos en dos: del 1.º al 2.º, del 3.º al 4.º…; si sobra uno, de ahí a −∞. Así cada punto de un tramo tiene un número impar de ellos a su derecha.${P.mult.length ? ' Un polo doble cuenta dos veces: si queda dentro de un tramo (impar a su derecha), las ramas salen de él una hacia cada lado y los dos pedazos forman <b>un solo tramo</b>; si queda entre dos pares, ese «tramo» mide cero y no cuenta.' : ''}</p><p>${P.S.map(s => h.tx(s[1] === -Infinity ? `(-\\infty,\\; ${h.n(s[0])}]` : `[${h.n(s[1])},\\; ${h.n(s[0])}]`)).join(' y ')}</p>` });
   /* 4 · inicio y término */
   add(4, { q: (P, h) => `¿Dónde empieza y dónde termina cada rama? (${h.tx('K = 0')} y ${h.tx('K \\to \\infty')})`,
     f: [{ k: 'st4', l: 'Con K = 0 las ramas empiezan en', ch: [{ v: 1, l: 'Los polos de G(s)' }, { v: 2, l: 'Los ceros de G(s)' }, { v: 3, l: 'El origen' }] },
@@ -1604,25 +1687,32 @@ function inc9(P){
     f: () => P.R.map((_, i) => ({ k: 'rc6_' + i, l: `s${SUP[Rd - i]}`, abs: 0.01 })),
     sol: P => { const o = {}; P.R.forEach((v, i) => { o['rc6_' + i] = v; }); return o; },
     how: (P, A, S, h) => h.tx(P.m ? `\\begin{aligned}N D' - N' D &= (${polyTeX(P.N, h)})(${polyTeX(pder(P.D), h)}) \\\\ &\\quad - (${polyTeX(pder(P.N), h)})(${polyTeX(P.D, h)}) \\\\ &= ${polyTeX(P.R, h)}\\end{aligned}` : `N = 1,\\; N' = 0 \\;\\Rightarrow\\; N D' - N' D = D'(s) = ${polyTeX(P.R, h)}`, true) });
-  add(6, { q: () => `Raíces <b>reales</b> de ese polinomio, de derecha a izquierda (las complejas no sirven).`,
+  if (!P.rr.length) add(6, { q: () => `¿Ese polinomio tiene raíces <b>reales</b>? (las complejas no sirven: la ruptura y la llegada están sobre el eje real)`,
+    tools: () => Rd >= 2 ? [{ app: 'eqn', n: Math.min(4, Rd) }] : [],
+    f: [{ k: 'nr6', l: 'Raíces reales', ch: [{ v: 1, l: 'Sí' }, { v: 0, l: 'No: no hay ruptura ni llegada' }] }],
+    sol: () => ({ nr6: 0 }),
+    how: (P, A, S, h) => `<p>Ecuación › Polinómica, grado ${Rd}, coeficientes ${P.R.map(v => h.f(v)).join(', ')}: ${h.tx(lst9(roots(P.R), h))}. Todas son <b>complejas</b>, así que ninguna rama entra ni sale del eje real fuera de los polos y ceros: <b>no hay</b> puntos de ruptura ni de llegada.</p>` });
+  if (P.rr.length) add(6, { q: () => `Raíces <b>reales</b> de ese polinomio, de derecha a izquierda (las complejas no sirven).`,
     tools: () => Rd >= 2 ? [{ app: 'eqn', n: Rd }] : [],
     f: () => P.rr.map((_, i) => ({ k: 'rr6_' + i, l: `σ<sub>${i + 1}</sub>`, abs: 0.01 })),
     sol: (P, A) => { const c = P.R.map((v, i) => A['rc6_' + i]), o = {}; let rr = realRoots(c); if (rr.length !== P.rr.length) rr = P.rr; rr.forEach((x, i) => { o['rr6_' + i] = x; }); return o; },
     how: (P, A, S, h) => `${Rd >= 2 ? `<p>Ecuación › Polinómica, grado ${Rd}, coeficientes ${P.R.map(v => h.f(v)).join(', ')}.</p>` : `${h.tx(`${polyTeX(P.R, h)} = 0 \\Rightarrow \\sigma = ${h.n(P.rr[0])}`, true)}`}<p>Reales: ${lst(Object.values(S), h)}${roots(P.R).some(w => w.im) ? ' (las complejas se descartan)' : ''}.</p>` });
-  add(6, { q: () => '¿Cuáles caen en un tramo del LGDR (paso 3)? Solo esas son ruptura o llegada.',
+  const pz6 = P.rr.some(x => atPZ9(P, x));
+  if (P.rr.length) add(6, { q: () => `¿Cuáles caen en un tramo del LGDR (paso 3)?${pz6 ? ' Si una raíz coincide con un polo o cero múltiple, contesta <b>No</b>: ahí K = 0 (o ∞), no es ruptura ni llegada.' : ''} Solo esas son ruptura o llegada.`,
     f: () => P.rr.map((_, i) => ({ k: 'on6_' + i, l: `σ<sub>${i + 1}</sub> en el LGDR`, ch: [{ v: 1, l: 'Sí' }, { v: 0, l: 'No' }] })),
-    sol: (P, A) => { const o = {}; P.rr.forEach((x, i) => { o['on6_' + i] = on9(A['rr6_' + i], P) ? 1 : 0; }); return o; },
-    how: (P, A, S, h) => `<p>${P.rr.map((x, i) => `${h.tx(`\\sigma_${i + 1} = ${h.n(A['rr6_' + i])}`)}: ${P.crit.filter(v => v > A['rr6_' + i] + 1e-9).length} polos/ceros reales a su derecha → ${S['on6_' + i] ? '<b>impar, sí está</b>' : 'par, no está (se descarta)'}`).join('<br>')}</p>` });
+    sol: (P, A) => { const o = {}; P.rr.forEach((x, i) => { const y = A['rr6_' + i]; o['on6_' + i] = on9(y, P) && !atPZ9(P, y) ? 1 : 0; }); return o; },
+    how: (P, A, S, h) => `<p>${P.rr.map((x, i) => { const y = A['rr6_' + i], pz = atPZ9(P, y), mm = P.mult.find(m => Math.abs(m.x - y) < 1e-4);
+      return `${h.tx(`\\sigma_${i + 1} = ${h.n(y)}`)}: ${pz ? `es ${mm && mm.t === 'z' ? 'el cero' : 'el polo'} ${mm ? (mm.q === 2 ? 'doble' : 'múltiple') : ''} (${h.tx(mm && mm.t === 'z' ? 'K \\to \\infty' : 'K = 0')}): de ahí ${mm && mm.t === 'z' ? 'llegan' : 'salen'} ${mm ? mm.q : 2} ramas a la vez, pero <b>no</b> es un punto de ruptura ni de llegada` : `${P.crit.filter(v => v > y + 1e-9).length} polos/ceros reales a su derecha → ${S['on6_' + i] ? '<b>impar, sí está</b>' : 'par, no está (se descarta)'}`}`; }).join('<br>')}</p>` });
   if (P.rb.length) add(6, { q: (P, h) => `Para ${P.rb.length > 1 ? 'cada punto que sí está en el LGDR (de derecha a izquierda)' : 'el punto que sí está en el LGDR'}: ganancia ${h.tx('K_b = |D(\\sigma_b)/N(\\sigma_b)|')} y si es de ruptura o de llegada.`,
     f: () => P.rb.flatMap((x, i) => { const j = P.rb.length > 1 ? String(i + 1) : ''; return [{ k: 'kb6_' + i, l: `K<sub>b${j}</sub>` }, { k: 'ty6_' + i, l: `${j ? 'El punto ' + j : 'Ese punto'} es de`, ch: [{ v: 1, l: 'Ruptura (las ramas salen del eje real)' }, { v: 2, l: 'Llegada (las ramas entran al eje real)' }] }]; }),
     sol: (P, A) => { let xs = P.rr.map((x, i) => +A['on6_' + i] === 1 ? A['rr6_' + i] : null).filter(x => x != null); if (xs.length !== P.rb.length) xs = P.rb;
       const o = { _x: xs }, e = 1e-3; xs.forEach((x, i) => { const Kx = K9(P, x); o['kb6_' + i] = Math.abs(Kx); o['ty6_' + i] = Kx >= Math.max(K9(P, x - e), K9(P, x + e)) ? 1 : 2; }); return o; },
     how: (P, A, S, h) => S._x.map((x, i) => `${h.tx(`K_{b${S._x.length > 1 ? i + 1 : ''}} = \\left|\\dfrac{D(${h.n(x)})}{N(${h.n(x)})}\\right| = \\left|\\dfrac{${h.n(peval(P.D, x))}}{${h.n(peval(P.N, x))}}\\right| = ${h.n(S['kb6_' + i])}`, true)}<p>Sobre ese tramo, ${h.tx('K(\\sigma) = -D(\\sigma)/N(\\sigma)')} tiene un <b>${S['ty6_' + i] === 1 ? 'máximo' : 'mínimo'}</b> en ${h.f(x)}: ${S['ty6_' + i] === 1 ? `las dos ramas que vienen de los polos del tramo chocan ahí y <b>salen</b> del eje real (para ${h.tx(`K > ${h.n(S['kb6_' + i])}`)} son complejas)` : 'dos ramas complejas <b>llegan</b> al eje real ahí y luego siguen por el tramo hacia el cero o hacia −∞'}.</p>`).join('') });
   /* 7 · cruce con jω: primero el arreglo completo con K (v87) */
-  if (P.cr.deg === 2 || P.cr.deg === 3) add(7, { q: (P, h) => `Arma el arreglo de Routh de ${h.tx(`${polyTeX(P.D, h)} + K${P.m ? `(${polyTeX(P.N, h)})` : ''} = 0`)} con K como variable (por ejemplo <code>44+K</code>). Pon <b>0</b> donde el arreglo lleva cero.`,
+  if (P.rt7) add(7, { q: (P, h) => `Arma el arreglo de Routh de ${h.tx(`${polyTeX(P.D, h)} + K${P.m ? `(${polyTeX(P.N, h)})` : ''} = 0`)} con K como variable (por ejemplo <code>44+K</code>). Pon <b>0</b> donde el arreglo lleva cero.`,
     f: () => [{ k: 'rt7', l: 'Tabla de Routh con K', rt: { N: P.cr.deg, K: true, ts: KV, c: rtC(P.D, P.N) } }],
-    sol: P => ({ rt7: RHX.tabK(K => padd(P.D, pscale(P.N, K)), KV) }),
-    how: (P, A, S, h) => `<p>Grado ${P.cr.deg} → ${h.tx(`\\lceil ${P.cr.deg + 1}/2 \\rceil = 2`)} columnas. Las dos primeras filas son los coeficientes de ${h.tx('D(s) + K\\,N(s)')} alternados; cada fila nueva sale de las dos de arriba y las celdas sin pareja valen 0.</p>` });
+    sol: P => ({ rt7: P.rt7 }),
+    how: (P, A, S, h) => `<p>Grado ${P.cr.deg} → ${h.tx(`\\lceil ${P.cr.deg + 1}/2 \\rceil = ${Math.ceil((P.cr.deg + 1) / 2)}`)} columnas. Las dos primeras filas son los coeficientes de ${h.tx('D(s) + K\\,N(s)')} alternados; cada fila nueva sale de las dos de arriba y las celdas sin pareja valen 0.</p>` });
   add(7, { q: (P, h) => `Ecuación característica: ${h.tx(`${polyTeX(P.D, h)} + K${P.m ? `(${polyTeX(P.N, h)})` : ''} = 0`)}. Con Routh, ¿el LGDR cruza el eje ${h.tx('j\\omega')} para alguna ${h.tx('K > 0')}?`,
     f: [{ k: 'cr7', l: '¿Cruza el eje jω?', ch: [{ v: 1, l: 'Sí' }, { v: 0, l: 'No: estable ∀K > 0' }] }],
     sol: P => ({ cr7: P.cr.K ? 1 : 0 }),
@@ -1631,26 +1721,27 @@ function inc9(P){
     f: [{ k: 'kc7', l: 'K<sub>crít</sub>' }, { k: 'w7', l: 'ω', u: 'rad/s' }],
     sol: P => ({ kc7: P.cr.K, w7: P.cr.w }),
     how: (P, A, S, h) => `${h.tx(`K_{crít} = ${h.n(S.kc7)},\\qquad s = \\pm j\\,${h.n(S.w7)}`, true)}<p>Estable para ${h.tx(`0 < K < ${h.n(S.kc7)}`)}; en ${h.tx(`K = ${h.n(S.kc7)}`)} dos polos están sobre el eje ${h.tx('j\\omega')} (oscilación sostenida a ${h.f(S.w7)} rad/s).</p>` });
-  /* 8 · salida y llegada */
+  /* 8 · salida y llegada (v93: uno por cada par complejo de polos y de ceros) */
   add(8, { q: () => '¿Hace falta calcular un ángulo de salida o de llegada? (solo si G(s) tiene polos o ceros complejos)',
     f: [{ k: 'cx8', l: 'Respuesta', ch: [{ v: 1, l: 'Sí' }, { v: 0, l: 'No' }] }],
     sol: P => ({ cx8: P.dp ? 1 : 0 }),
-    how: (P, A, S, h) => `<p>${P.dp ? `Sí: G(s) tiene ${P.dp.t === 'p' ? 'un par de <b>polos</b> complejos' : 'un par de <b>ceros</b> complejos'} en ${h.tx(zTx(P.dp.q).replace('+ j', '\\pm j'))}; hay que saber con qué ángulo ${P.dp.t === 'p' ? 'sale de ellos' : 'llega a ellos'} la rama.` : 'No: todos los polos y ceros son <b>reales</b>, así que las ramas salen y llegan sobre el eje real (o se separan en los puntos de ruptura). Este paso no aplica.'}</p>` });
-  if (P.dp) {
-    const q = P.dp.q, t = P.dp.t, o = others9(P, q, t), qT = zTt(q), lab = w => zTt(w) + (Math.abs(w.re - q.re) < 1e-9 && Math.abs(w.im + q.im) < 1e-9 ? ' (conjugado)' : '');
+    how: (P, A, S, h) => `<p>${P.dp ? `Sí: G(s) tiene ${P.dps.map(o => `${o.t === 'p' ? 'un par de <b>polos</b> complejos' : 'un par de <b>ceros</b> complejos'} en ${h.tx(zTx(o.q).replace('+ j', '\\pm j'))}`).join(' y ')}; hay que saber con qué ángulo ${P.dps.length > 1 ? 'sale la rama de los polos y llega la rama a los ceros' : P.dp.t === 'p' ? 'sale de ellos' : 'llega a ellos'} la rama.` : `No: todos los polos y ceros son <b>reales</b>, así que las ramas salen y llegan sobre el eje real (o se separan en los puntos de ruptura). Este paso no aplica.${P.mult.length ? ' (El polo doble está dentro de un tramo: de él sale una rama hacia cada lado sobre el eje real.)' : ''}`}</p>` });
+  P.dps.forEach((dp, j) => {
+    const q = dp.q, t = dp.t, o = others9(P, q, t), sx = j ? `_${j}` : '', lab = w => zTt(w) + (Math.abs(w.re - q.re) < 1e-9 && Math.abs(w.im + q.im) < 1e-9 ? ' (conjugado)' : '');
+    const kp = i => `tp8${sx}_${i}`, kz = i => `tz8${sx}_${i}`, kt = 'th8' + sx;
     add(8, { q: (P, h) => `${t === 'p' ? 'Ángulo de <b>salida</b> del polo' : 'Ángulo de <b>llegada</b> al cero'} ${h.tx(zTx(q))}. Primero el ángulo de cada vector que va de los otros polos (θ) y ceros (φ) hasta ${h.tx(zTx(q))}, contra el eje real positivo.${fig9(P, { to: q, alt: 'Vectores hasta el polo o cero complejo' })}`,
       tools: () => [{ app: 'cplx' }],
-      f: () => o.ps.map((w, i) => ({ k: 'tp8_' + i, l: `θ desde ${lab(w)}`, u: '°', ang: true })).concat(o.zs.map((w, i) => ({ k: 'tz8_' + i, l: `φ desde ${lab(w)}`, u: '°', ang: true }))),
-      sol: () => { const r = {}; o.ps.forEach((w, i) => { r['tp8_' + i] = argC(cSub(q, w)); }); o.zs.forEach((w, i) => { r['tz8_' + i] = argC(cSub(q, w)); }); return r; },
-      how: (P, A, S, h) => `${h.tx(`\\begin{aligned}${o.ps.map((w, i) => `\\theta_{${i + 1}} &= \\angle\\big((${zTx(q)}) - (${zTx(w)})\\big) = \\angle(${zTx(cSub(q, w))}) = {${h.n(S['tp8_' + i])}}^\\circ`).concat(o.zs.map((w, i) => `\\varphi_{${i + 1}} &= \\angle(${zTx(cSub(q, w))}) = {${h.n(S['tz8_' + i])}}^\\circ`)).join(' \\\\ ')}\\end{aligned}`, true)}<p>El conjugado siempre da 90° (está justo abajo). En la calculadora (Complejos): <code>arg(…)</code> en grados.</p>` });
-    add(8, { q: (P, h) => t === 'p' ? `Ángulo de salida: ${h.tx('\\theta_{sal} = 180^\\circ + \\sum\\varphi - \\sum\\theta')} (entre −180° y 180°).` : `Ángulo de llegada: ${h.tx('\\theta_{lleg} = 180^\\circ + \\sum\\theta - \\sum\\varphi')} (entre −180° y 180°).`,
-      f: [{ k: 'th8', l: t === 'p' ? 'θ<sub>sal</sub>' : 'θ<sub>lleg</sub>', u: '°', ang: true }],
-      sol: (P, A) => { const sp = sum(o.ps.map((w, i) => +A['tp8_' + i])), sz = sum(o.zs.map((w, i) => +A['tz8_' + i])); return { th8: w180(t === 'p' ? 180 + sz - sp : 180 + sp - sz) }; },
-      how: (P, A, S, h) => { const par = v => v < 0 ? `(${h.n(v)})` : h.n(v), tp = o.ps.map((w, i) => par(+A['tp8_' + i])), tz = o.zs.map((w, i) => par(+A['tz8_' + i]));
+      f: () => o.ps.map((w, i) => ({ k: kp(i), l: `θ desde ${lab(w)}`, u: '°', ang: true })).concat(o.zs.map((w, i) => ({ k: kz(i), l: `φ desde ${lab(w)}`, u: '°', ang: true }))),
+      sol: () => { const r = {}; o.ps.forEach((w, i) => { r[kp(i)] = argC(cSub(q, w)); }); o.zs.forEach((w, i) => { r[kz(i)] = argC(cSub(q, w)); }); return r; },
+      how: (P, A, S, h) => `${h.tx(`\\begin{aligned}${o.ps.map((w, i) => `\\theta_{${i + 1}} &= \\angle\\big((${zTx(q)}) - (${zTx(w)})\\big) = \\angle(${zTx(cSub(q, w))}) = {${h.n(S[kp(i)])}}^\\circ`).concat(o.zs.map((w, i) => `\\varphi_{${i + 1}} &= \\angle(${zTx(cSub(q, w))}) = {${h.n(S[kz(i)])}}^\\circ`)).join(' \\\\ ')}\\end{aligned}`, true)}<p>El conjugado siempre da 90° (está justo abajo). En la calculadora (Complejos): <code>arg(…)</code> en grados.</p>` });
+    add(8, { q: (P, h) => t === 'p' ? `Ángulo de salida de ${h.tx(zTx(q))}: ${h.tx('\\theta_{sal} = 180^\\circ + \\sum\\varphi - \\sum\\theta')} (entre −180° y 180°).` : `Ángulo de llegada a ${h.tx(zTx(q))}: ${h.tx('\\theta_{lleg} = 180^\\circ + \\sum\\theta - \\sum\\varphi')} (entre −180° y 180°).`,
+      f: [{ k: kt, l: t === 'p' ? 'θ<sub>sal</sub>' : 'θ<sub>lleg</sub>', u: '°', ang: true }],
+      sol: (P, A) => { const sp = sum(o.ps.map((w, i) => +A[kp(i)])), sz = sum(o.zs.map((w, i) => +A[kz(i)])); return { [kt]: w180(t === 'p' ? 180 + sz - sp : 180 + sp - sz) }; },
+      how: (P, A, S, h) => { const par = v => v < 0 ? `(${h.n(v)})` : h.n(v), tp = o.ps.map((w, i) => par(+A[kp(i)])), tz = o.zs.map((w, i) => par(+A[kz(i)]));
         const T = ['180^\\circ'].concat(t === 'p' ? tz.map(v => '+ ' + v).concat(tp.map(v => '- ' + v)) : tp.map(v => '+ ' + v).concat(tz.map(v => '- ' + v)));
         const e = T.slice(0, 4).join(' ') + (T.length > 4 ? ' \\\\ &\\quad ' + T.slice(4).join(' ') : '');
-        return `${h.tx(`\\begin{aligned}\\theta_{${t === 'p' ? 'sal' : 'lleg'}} &= ${e} \\\\ &= {${h.n(S.th8)}}^\\circ\\end{aligned}`, true)}<p>Por la simetría, ${t === 'p' ? 'del polo conjugado sale' : 'al cero conjugado llega'} con ${h.f(-S.th8)}°.</p>`; } });
-  }
+        return `${h.tx(`\\begin{aligned}\\theta_{${t === 'p' ? 'sal' : 'lleg'}} &= ${e} \\\\ &= {${h.n(S[kt])}}^\\circ\\end{aligned}`, true)}<p>Por la simetría, ${t === 'p' ? 'del polo conjugado sale' : 'al cero conjugado llega'} con ${h.f(-S[kt])}°.</p>`; } });
+  });
   /* 9 · graficación y calibración */
   if (P.s0) {
     add(9, { q: (P, h) => `Calibración: ${P.zg ? `el problema da ${h.tx(`\\zeta = ${h.n(P.z_)}`)}` : `para ${h.f(P.os)} % de sobrepaso (${h.tx(`\\zeta = ${h.n(P.z_)}`)})`}, el LGDR cruza la recta de ζ en ${h.tx(`s_0 = ${zTx(P.s0)}`)}. Comprueba la condición de ángulo y calcula la K de ese punto con la de magnitud.`,
@@ -1673,6 +1764,15 @@ function inc9(P){
 /* explicación del paso 7: arreglo de Routh con K */
 function routh9(P, h){
   const c = P.cr, d = P.D, N = c.N, cK = (dv, nv) => !nv ? h.n(dv) : !dv ? (nv === 1 ? 'K' : `${h.n(nv)}K`) : `${h.n(dv)} + ${nv === 1 ? '' : h.n(nv)}K`;
+  if (c.deg === 4 || (c.deg === 3 && !c.A && !c.B)) {
+    /* v93 · 4.º orden: arreglo con K (racionales en K, como las tablas del tema 18) y la fila s¹ igualada a cero */
+    const S = RX.symRT(rtC(d, P.N)); if (!S) return '';
+    const n = S.N, cols = Math.ceil((n + 1) / 2), ev = (q, K) => peval(q.n, K) / peval(q.d, K);
+    const tab = `\\def\\arraystretch{1.5}\\begin{array}{c|${'c'.repeat(cols)}} ${S.tex.map((R, r) => `s^{${n - r}} & ${Array.from({ length: cols }, (_, j) => R[j] != null ? R[j] : '0').join(' & ')}`).join(' \\\\ ')} \\end{array}`;
+    const q1 = S.T[n - 1][0], kr = roots(q1.n).filter(w => !w.im && w.re > 1e-9).map(w => w.re).sort((a, b) => a - b);
+    const s2 = S.T[n - 2], eq = `${RX.polyT(q1.n.map(v => +v.toPrecision(10)), 'K')} = 0`;
+    return `<div class="en-wide">${h.tx(tab, true)}</div><p>Para ${h.tx('K > 0')} pequeña toda la primera columna es positiva (estable). La fila ${h.tx('s^1')} se anula cuando su numerador vale cero:</p>${h.tx(eq, true)}<p>${kr.length ? `Raíces positivas: ${kr.map(K => h.tx(`K = ${h.n(K)}`)).join(', ')}. ` : 'No tiene raíces positivas. '}${c.K ? `La que corresponde al cruce (las demás filas siguen positivas) es ${h.tx(`K_{crít} = ${h.n(c.K)}`)}. Fila ${h.tx('s^2')} con esa K (polinomio auxiliar): ${h.tx(`${h.n(ev(s2[0], c.K))}\\,s^2 + ${h.n(ev(s2[1], c.K))} = 0 \\Rightarrow s = \\pm j${h.n(c.w)}`)}.` : `Con ${h.tx('K > 0')} la primera columna no cambia de signo: el LGDR <b>no cruza</b> el eje ${h.tx('j\\omega')} y el sistema es estable para toda ${h.tx('K > 0')}.`}</p>`;
+  }
   if (c.deg === 3) {
     const a2 = cK(d[1], N[1]), a1 = cK(d[2], N[2]), a0 = cK(d[3], N[3]);
     const eq = c.A ? `${h.n(c.A)}K^2 ${c.B < 0 ? '-' : '+'} ${h.n(Math.abs(c.B))}K ${c.C < 0 ? '-' : '+'} ${h.n(Math.abs(c.C))} = 0` : `${h.n(c.B)}K ${c.C < 0 ? '-' : '+'} ${h.n(Math.abs(c.C))} = 0`;
@@ -1778,9 +1878,9 @@ const form9 = h => `<div class="en-f9g">${F9.map(([t, fs]) => `<section class="e
 const lgdr9 = {
   id: 'lgdr9', tema: 17, t: 'Trazo del LGDR: los 9 pasos (P1–P7)', d: 'Ramas, simetría, eje real, inicio y fin, asíntotas, ruptura, cruce con jω, salida/llegada y calibración, de principio a fin.',
   casos: [1, 2, 3, 4, 5, 6, 7], p9: P9S, formulas: form9,
-  gen(r, tarea){
+  gen(r, tarea, seed){
     const n = tarea === true ? 1 : tarea;
-    return n ? mk9(Object.assign({ caso: 'P' + n }, CASO9[n])) : gen9(r);
+    return n ? mk9(Object.assign({ caso: 'P' + n }, CASO9[n])) : seed > HARD9 ? gen9h(r) : gen9(r);
   },
   enun: (P, h) => `<p><b>${P.caso ? `Práctica ${P.caso.slice(1)}` : 'Variante'} · trazo completo del LGDR.</b> Sistema con realimentación unitaria y ${h.tx('K > 0')}:</p>${h.tx(G9TeX(P, h), true)}<p>Recorre los <b>9 pasos</b> del trazo (Nise, secciones 8.5–8.6) en orden. Cada paso trae su <i>Regla</i> plegada (ábrela si la necesitas) y usa tus resultados anteriores (con arrastre). Al final verás el LGDR completo dibujado.</p>`,
   inc: [],

@@ -2242,10 +2242,11 @@ addEventListener('load',function(){if(!document.getElementById('sbar'))r.classLi
 <dialog class="sync ifd" id="infoDlg" aria-labelledby="infoTtl">
 <div class="sy-in">
   <div class="sy-hd"><h2 id="infoTtl">Laboratorio LGDR</h2><button type="button" class="abicon" data-if-close aria-label="Cerrar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 6/12/2026, 23:52 (hora del centro de México)">v1.6.12.2352</span> <span class="if-vd" data-if-date></span></div>
+  <div class="if-ver"><span class="if-vl">Versión</span> <span class="abver" id="abVer" title="Versión del 7/12/2026, 23:23 (hora del centro de México)">v1.7.12.2323</span> <span class="if-vd" data-if-date></span></div>
   <p class="if-p">Control · Nise, capítulos 8 y 9: lugar geométrico de las raíces y diseño de compensadores. Teoría con evaluaciones, Simulador, las 7 prácticas (P1–P7) con banco de pruebas y resolución paso a paso, Preguntas, Entrenar, 1.er parcial y PDF.</p>
   <h3 class="if-h">Lo nuevo</h3>
   <ul class="if-l">
+    <li><b>Los 9 pasos del LGDR · plano de apuntes, casos difíciles y calificación justa:</b> en cada paso (y con «Apuntes» en la barra 1–9) se abre un plano s para apuntar (no se califica): polos y ceros (con su conjugado), tramos del eje real, asíntotas con σ<sub>a</sub> y n − m, ruptura ◆ y llegada ◇, lápiz, y «Vectores», que dibuja desde cada polo y cero el ángulo y la distancia hacia un punto (s<sub>0</sub> o el polo complejo del ángulo de salida) con su tabla y sus sumas. Se guarda con el intento. Botón nuevo «Caso difícil»: ruptura y llegada juntas, dos rupturas, polos o ceros complejos, polo doble, cero en el origen o a la derecha de los polos, n − m de 1 a 4 y cruces con jω por Routh de 4.º orden. Si compruebas bien un inciso y después abres su solución, <b>sigue contando</b> (en todos los ejercicios de Entrenar). Arreglado: en el paso 8 la figura del LGDR ya no tapa las fórmulas.</li>
     <li><b>Entrenar · tema 20 «Comparación de polos»:</b> dos o tres pares de polos en el plano s; eliges qué se modificó (σ → T<sub>s</sub>, ω<sub>d</sub> → T<sub>p</sub>, θ → ζ y %OS, o ω<sub>n</sub>) y qué se quedó igual, cuál es más rápido, cuál llega antes al pico y cuál tiene más sobrepaso, y calculas σ, ω<sub>d</sub>, ζ, ω<sub>n</sub>, T<sub>s</sub>, T<sub>p</sub> y %OS de cada uno. Modo al revés «Ubica el polo nuevo» («la mitad de T<sub>s</sub> con el mismo %OS»…). Las soluciones dibujan los pares con la recta de ζ, la de σ y la franja de ω<sub>d</sub> (en verde lo que se quedó igual) y las respuestas al escalón juntas. Caso de P1–P7 (sin compensar contra compensado) o variantes.</li>
     <li><b>Tablas de Routh con todas sus columnas:</b> en Entrenar (temas 6, 17, 18 y 19) y en el 1.er parcial cada fila s<sup>n</sup>…s<sup>0</sup> tiene las ⌈(n+1)/2⌉ casillas; los ceros ya no se quitan, tú escribes el 0. El tema 6 y el paso 7 de los 9 pasos ahora piden la tabla con K. En las soluciones, el formulario y la Resolución paso a paso los arreglos muestran sus ceros (P6 y P7 con el arreglo completo).</li>
     <li><b>Tablas de Routh con la solución adentro</b> (Entrenar temas 18–19 y «1.er parcial»): al ver la solución, al terminar o al entregar, lo correcto aparece en la misma tabla (en verde donde la dejaste vacía; lo tuyo tachado y lo correcto debajo donde estaba mal; con K o ε, la expresión). Con la solución abierta (o después de «Comprobar»), da clic en una celda calculada: se resaltan el pivote (÷) y las dos parejas que se multiplican en cruz (① y ②), y debajo sale la cuenta con sus números y los mismos colores; en la fila de ceros, P(s) y dP/ds; con ε, dónde se cambió el 0. Después de «Comprobar» (sin abrir la solución) la cuenta sale con tus valores y sin el resultado; mientras escribes no se resalta nada.</li>
@@ -16080,8 +16081,8 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
 (()=>{
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.entrenar; let mod=null, loading=null;
   function load(){ if(loading) return loading;
-    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=14'; l.onload=l.onerror=res; document.head.appendChild(l); });
-    loading=Promise.all([css,import('./entrenar/ui.js?v=15')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
+    const css=new Promise(res=>{ const l=document.createElement('link'); l.rel='stylesheet'; l.href='entrenar/entrenar.css?v=15'; l.onload=l.onerror=res; document.head.appendChild(l); });
+    loading=Promise.all([css,import('./entrenar/ui.js?v=16')]).then(r=>mod=r[1]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.entrenar=()=>{ if(prev) prev(); const sec=document.getElementById('entrenar'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-en]'); if(b) b.innerHTML='<p class="note">No se pudieron cargar los ejercicios. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };
@@ -16097,7 +16098,7 @@ window.__lgdrFxPasos={FXT,targets:fxTargets,rowOf:fxRowOf,open:fxOpenAt};
   const PI=window.__pageInit=window.__pageInit||{}, prev=PI.parcial1; let mod=null, loading=null;
   const css=h=>new Promise(res=>{ if(document.querySelector('link[href="'+h+'"]')) return res(); const l=document.createElement('link'); l.rel='stylesheet'; l.href=h; l.onload=l.onerror=res; document.head.appendChild(l); });
   function load(){ if(loading) return loading;
-    loading=Promise.all([css('entrenar/entrenar.css?v=14'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=4')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
+    loading=Promise.all([css('entrenar/entrenar.css?v=15'),css('entrenar/parcial.css?v=1'),import('./entrenar/parcial.js?v=5')]).then(r=>mod=r[2]).catch(e=>{ loading=null; throw e; });
     return loading; }
   PI.parcial1=()=>{ if(prev) prev(); const sec=document.getElementById('parcial1'); if(!sec) return;
     load().then(m=>m.init(sec)).catch(()=>{ const b=sec.querySelector('[data-pp]'); if(b) b.innerHTML='<p class="note">No se pudo cargar el examen. Revisa tu conexión y vuelve a abrir la pestaña.</p>'; }); };

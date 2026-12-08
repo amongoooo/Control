@@ -13,13 +13,15 @@ const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const lcm = (a, b) => a / gcd(a, b) * b;
 const frac = x => { if (!Number.isFinite(x) || Math.abs(x - Math.round(x)) < 1e-9) return null;
   for (let q = 2; q <= 60; q++) { const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-9) { const g = gcd(Math.abs(p), q); return [p / g, q / g]; } } return null; };
+/* v93 · denominadores hasta 1000 (filas de Routh de 4.º orden, p. ej. 56 − 169K/594) */
+const fracL = x => { if (!Number.isFinite(x)) return null; for (let q = 61; q <= 1000; q++) { const p = Math.round(x * q); if (Math.abs(p / q - x) < 1e-10 * Math.max(1, Math.abs(x))) { const g = gcd(Math.abs(p), q); return [p / g, q / g]; } } return null; };
 const pmul = (a, b) => { const r = Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return r; };
 const padd = (a, b) => { const L = Math.max(a.length, b.length), r = Array(L).fill(0); a.forEach((x, i) => { r[L - a.length + i] += x; }); b.forEach((x, i) => { r[L - b.length + i] += x; }); return r; };
 function pdivm(a, b){ a = a.slice(); const q = []; while (a.length >= b.length) { const f = a[0] / b[0]; q.push(f); for (let i = 0; i < b.length; i++) a[i] -= f * b[i]; a.shift(); } return { q, r: a }; }
 function pgcd(a, b){
   const cl = P => { const m = Math.max(...P.map(Math.abs)) || 1; P = P.map(x => Math.abs(x) < 1e-7 * m ? 0 : x / m); while (P.length > 1 && !P[0]) P.shift(); return P; };
   a = cl(a); b = cl(b); if (a.length < b.length) [a, b] = [b, a];
-  for (let g = 0; g < 20 && b.length > 1; g++) { let d = pdivm(a, b).r; const ma = Math.max(...a.map(Math.abs)) || 1; d = d.map(x => Math.abs(x) < 1e-9 * ma ? 0 : x); const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }   // v92: el residuo se compara con a (antes nunca daba 0)
+  for (let g = 0; g < 20 && b.length > 1; g++) { let d = pdivm(a, b).r; const ma = Math.max(...a.map(Math.abs)) || 1; d = d.map(x => Math.abs(x) < 1e-7 * ma ? 0 : x); const r = cl(d.length ? d : [0]); a = b; b = r; if (b.every(x => !x)) return a; }   // v92: el residuo se compara con a (antes nunca daba 0)
   return [1];
 }
 /* racionales en una variable (K o ε): {n, d} = polinomios en potencias descendentes */
@@ -36,6 +38,8 @@ const Q = {
     trim(N); trim(D);
     if (N.every(x => Math.abs(x) < 1e-9)) return { n: [0], d: [1] };
     while (N.length > 1 && D.length > 1 && Math.abs(N[N.length - 1]) < 1e-9 && Math.abs(D[D.length - 1]) < 1e-9) { N.pop(); D.pop(); }
+    /* v93 · división exacta (p. ej. (4K·(…))/(…) = 4K): con coeficientes grandes el m. c. d. numérico no siempre la encuentra */
+    if (N.length >= D.length && D.length > 1) { const dv = pdivm(N, D), mx = Math.max(...N.map(Math.abs)) || 1; if (dv.r.every(x => Math.abs(x) < 1e-8 * mx)) { N = dv.q.map(x => { const r = Math.round(x); return Math.abs(x - r) < 1e-7 * Math.max(1, Math.abs(x)) ? r : x; }); D = [1]; } }
     if (N.length > 1 && D.length > 1) { const G = pgcd(N, D); if (G.length > 1) { N = pdivm(N, G).q; D = pdivm(D, G).q; } }
     let L = 1; N.concat(D).forEach(x => { const f = frac(x); if (f) L = lcm(L, f[1]); });
     if (L < 1e6) { N = N.map(x => Math.round(x * L * 1e9) / 1e9); D = D.map(x => Math.round(x * L * 1e9) / 1e9);
@@ -63,7 +67,7 @@ function qT(q, V){
   let N = q.n, D = q.d;
   if (D.length === 1) {
     N = N.map(x => x / D[0]);
-    let L = 1; N.forEach(x => { const f = frac(x); if (f) L = lcm(L, f[1]); });
+    let L = 1; N.forEach(x => { const f = frac(x) || fracL(x); if (f) L = lcm(L, f[1]); });
     if (L === 1 || L > 1000 || N.length === 1) return polyT(N, V);
     const Ni = N.map(x => Math.round(x * L)), nz = Ni.filter(Boolean);
     if (nz.length === 1) return `${nz[0] < 0 ? '-' : ''}\\dfrac{${polyT(Ni.map(Math.abs), V)}}{${L}}`;

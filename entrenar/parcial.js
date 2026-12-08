@@ -13,9 +13,9 @@
      cuenta completo («con arrastre»).
    · Guardado: localStorage['lgdr-parcial1-v1'] (solo este dispositivo; no entra en la sincronización).
    ===================================================================================================== */
-import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=7';
+import { rng, newSeed, calcEnv, usesVars, close, readPts, ptsStr, expandPts, matchPts, ptTol } from './motor.js?v=8';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=3';
+import { symOf, solPaint, explore } from './rtexp.js?v=4';
 
 const d = document, root = d.documentElement, KEY = 'lgdr-parcial1-v1', DUR = 90 * 60e3;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

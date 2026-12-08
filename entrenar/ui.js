@@ -20,10 +20,11 @@
    v89: temas 18–19 (Routh y error, como el 1.er parcial): tabla de Routh para llenar celda por celda (fl.rt, casillas «rt.fila.col»,
    con K o ε), botón ∞ en las casillas con inf, «Escribir ε», casillas con K (vista previa «expresión en K») y tarjeta del 1.er parcial.
    ===================================================================================================== */
-import * as M from './motor.js?v=7';
-import { TEMAS, EJ, byId } from './ejercicios.js?v=13';
+import * as M from './motor.js?v=8';
+import { TEMAS, EJ, byId, HARD9 } from './ejercicios.js?v=14';
 import { mountPlane, fmtList } from './plano.js?v=2';
-import { symOf, solPaint, explore } from './rtexp.js?v=3';
+import { symOf, solPaint, explore } from './rtexp.js?v=4';
+import { mountNotes } from './apuntes.js?v=1';
 
 const d = document, root = d.documentElement, PREF = 'lgdr-entrena-pref';
 const TIPO = { p: 'ganancia', pi: 'PI', atraso: 'atraso', pd: 'PD', adelanto: 'adelanto', pid: 'PID', adatr: 'adelanto‑atraso' };
@@ -140,7 +141,7 @@ function pctTag(e){
   return b >= M.PASS ? `<span class="pill ok">Dominado · ${b} %</span>` : `<span class="pill warn">Mejor ${b} %</span>`;
 }
 function home(){
-  view = 'home'; X = null; ST = null; calcOn(false); dropPlanes();
+  notesDrop(); view = 'home'; X = null; ST = null; calcOn(false); dropPlanes();
   const D = M.load(), S = M.stats(EJ), P = pref(), cur = M.loadCur(), cd = cur && byId(cur.e);
   const ring = S.tot ? S.dom / S.tot : 0;
   const when = t => { const x = new Date(t); return x.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' ' + x.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); };
@@ -184,8 +185,8 @@ function home(){
 /* ------------------------------------------------------------------ ejercicio */
 function start(id, seed, mode, restore){
   const def = byId(id); if (!def) return home();
-  X = M.build(def, seed);
-  ST = restore || { e: id, seed: X.seed, mode, A: {}, ck: {}, seen: {}, done: 0 };
+  notesDrop(); X = M.build(def, seed);
+  ST = restore || { e: id, seed: X.seed, mode, A: {}, ck: {}, seen: {}, sv: {}, done: 0 };
   ST.mode = ST.mode || mode; save();
   view = 'ex'; render(); calcOn(true);
   toTop();
@@ -212,7 +213,7 @@ function fieldHTML(inc, fl){
 }
 function render(){
   const { def, P } = X, T = TEMAS.find(t => t.n === def.tema), ex = ST.mode === 'x', xm = !!(ST.xm && XM), fails = !ex && (!def.incOf || def.stableK) ? pendOf(def.id) : {};
-  const datos = X.tarea ? 'Caso de la tarea (' + (P.caso || 'P1') + ')' : 'Variante #' + X.seed + (P.tipo && def.casos ? ' · ' + TIPO[P.tipo] : '');
+  const datos = X.tarea ? 'Caso de la tarea (' + (P.caso || 'P1') + ')' : P.hd ? 'Caso difícil · ' + P.hd : 'Variante #' + X.seed + (P.tipo && def.casos ? ' · ' + TIPO[P.tipo] : '');
   BOX.innerHTML = `
   <div class="en-top">
     ${xm ? `<button class="btn" data-xout>${ST.done ? '← Resultados del examen' : '← Salir del examen'}</button>` : '<button class="btn" data-home>← Temas</button>'}
@@ -222,13 +223,13 @@ function render(){
   ${xm ? xbarHTML() : ''}
   ${ST.rp ? `<p class="note en-rpn"><b>Repaso de errores.</b> Los incisos marcados en rojo son los que has fallado y aún no corriges; acierta cada uno (sin abrir la solución) para quitarlo de la lista.</p>` : ''}
   <div class="en-tools en-row">
-    ${xm ? '' : `<button class="btn" data-new="v">Otra variante</button>${def.casos ? `<span class="seg en-casos" role="group" aria-label="Caso de la tarea">${def.casos.map(n => `<button data-new="t${n}" aria-pressed="${X.tarea && P.caso === 'P' + n}" title="Caso de la tarea de la práctica ${n}">P${n}</button>`).join('')}</span>` : X.tarea ? '' : '<button class="btn" data-new="t">Caso de la tarea</button>'}`}
+    ${xm ? '' : `<button class="btn" data-new="v">Otra variante</button>${def.p9 ? `<button class="btn" data-new="h" aria-pressed="${!!P.hd}" title="Variante con ruptura y llegada, polos o ceros complejos, polo doble, Routh de 4.º orden…">Caso difícil</button>` : ''}${def.casos ? `<span class="seg en-casos" role="group" aria-label="Caso de la tarea">${def.casos.map(n => `<button data-new="t${n}" aria-pressed="${X.tarea && P.caso === 'P' + n}" title="Caso de la tarea de la práctica ${n}">P${n}</button>`).join('')}</span>` : X.tarea ? '' : '<button class="btn" data-new="t">Caso de la tarea</button>'}`}
     <button class="btn en-cbtn" data-calc><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01" stroke-width="2.4"/></svg>Calculadora</button>
   </div>
   ${ST.done ? '' : `<details class="en-mut en-calch"${calchOpen() ? ' open' : ''}><summary>Cómo escribir las respuestas</summary>En las casillas puedes escribir operaciones (<code>12*44-48</code>, <code>sqrt(40)</code>), <code>Ans</code> o una memoria de la calculadora (<code>A</code>–<code>F</code>, <code>M</code>); al salir de la casilla se cambia por su valor. «→ Respuesta» de la calculadora escribe en la última casilla o plano que tocaste.</details>`}
   <div class="card en-enun">${def.enun(P, H)}</div>
   ${p9HTML()}
-  <ol class="en-incs">${def.inc.map(inc => `${inc.sec ? `<li class="en-sech" aria-hidden="true"${inc.step ? ` data-p9h="${inc.step}"` : ''}>${esc(inc.sec)}</li>` : ''}<li class="card en-inc" data-i="${inc.k}">
+  <ol class="en-incs">${def.inc.map(inc => `${inc.sec ? (inc.step && def.p9 ? `<li class="en-sech en-sechp" data-p9h="${inc.step}"><span>${esc(inc.sec)}</span><button type="button" class="btn sm en-apb" data-apo="${inc.step}" title="Abrir el plano de apuntes (no se califica)">${AP_ICO}<span>Plano de apuntes</span></button></li>` : `<li class="en-sech" aria-hidden="true"${inc.step ? ` data-p9h="${inc.step}"` : ''}>${esc(inc.sec)}</li>`) : ''}<li class="card en-inc" data-i="${inc.k}">
       <div class="en-q"><span class="en-ik">${inc.k})</span><div>${fails[inc.k] ? `<span class="pill bad en-fx">Fallaste aquí ${fails[inc.k]} ${fails[inc.k] === 1 ? 'vez' : 'veces'}</span> ` : ''}${inc.q(P, H)}</div></div>
       <div class="en-fs">${M.fields(inc, P).map(fl => fieldHTML(inc, fl)).join('')}</div>
       ${toolsOf(inc, P).length ? `<div class="en-row en-tl"><span class="en-mut">Calculadora:</span>${toolsOf(inc, P).map((t, j) => `<button class="btn sm en-tb" data-tool="${inc.k}:${j}">${TOOL_ICO}${toolLbl(t)}</button>`).join('')}</div>` : ''}
@@ -245,7 +246,7 @@ function render(){
   BOX.classList.toggle('en-xmode', ex && !ST.done);
   glue(BOX); fit(BOX);
   mountPlanes(); mountRT();
-  if (!ex) def.inc.forEach(inc => { if (ST.ck[inc.k]) check(inc.k, true); if (ST.seen[inc.k]) showSol(inc.k); });
+  if (!ex) def.inc.forEach(inc => { if (ST.ck[inc.k]) check(inc.k, true); if (M.solOpen(ST, inc.k)) showSol(inc.k); });
   preview();
   if (xm && ST.done) { const g = gradeX(true); paintDone(g, true);
     const res = BOX.querySelector('[data-res]'); res.innerHTML = scoreHTML(g, true); res.hidden = false; }
@@ -253,7 +254,7 @@ function render(){
 }
 /* v90 · tablas de Routh: explicación de cada celda (colores) y, con la solución abierta, lo correcto dentro de la tabla */
 const rtSym = fl => fl.rt && fl.rt.c ? symOf(fl.rt.c) : null;
-const rtFull = k => !!(ST && (ST.done || ST.seen[k]));
+const rtFull = k => !!(ST && (ST.done || M.solOpen(ST, k)));
 function mountRT(){
   X.def.inc.forEach(inc => M.fields(inc, X.P).forEach(fl => { if (!M.isRouth(fl)) return;
     const w = BOX.querySelector(`[data-rk="${fl.k}"]`), S = rtSym(fl); if (!w || !S) return;
@@ -362,16 +363,17 @@ const chLbl = (fl, v) => { const n = Math.round(v && typeof v === 'object' ? v.r
 /* calificación del intento (en práctica, los incisos con la solución abierta no cuentan) */
 function gradeX(ex){
   const g = M.grade(X, ST.A);
-  let pts = 0; Object.entries(g.inc).forEach(([k, r]) => { if (!ex && ST.seen[k]) r.pts = 0; pts += r.pts; });
+  const sn = ex ? {} : M.seenOf(X, ST); g.seen = sn;
+  let pts = 0; Object.entries(g.inc).forEach(([k, r]) => { if (sn[k]) r.pts = 0; pts += r.pts; });
   g.pts = pts; g.pct = g.max ? Math.round(100 * pts / g.max) : 0;
   return g;
 }
 const scoreHTML = (g, ex) => { const cnt = s => Object.values(g.inc).filter(r => r.st === s).length;
-  return `<div class="en-score ${g.pct >= M.PASS ? 'ok' : 'bad'}"><b>${g.pct} %</b><span>${g.pts} de ${g.max} incisos${cnt('arr') ? ` · ${cnt('arr')} con arrastre` : ''}${!ex && Object.keys(ST.seen).length ? ` · ${Object.keys(ST.seen).length} con la solución vista` : ''}</span></div>`; };
+  return `<div class="en-score ${g.pct >= M.PASS ? 'ok' : 'bad'}"><b>${g.pct} %</b><span>${g.pts} de ${g.max} incisos${cnt('arr') ? ` · ${cnt('arr')} con arrastre` : ''}${!ex && g.seen && Object.keys(g.seen).length ? ` · ${Object.keys(g.seen).length} con la solución vista (no cuentan)` : ''}</span></div>`; };
 function finish(){
   freezeAll();
   const ex = ST.mode === 'x', g = gradeX(ex);
-  M.record(X, g, ST.mode, ex ? null : ST.seen);
+  M.record(X, g, ST.mode, ex ? null : g.seen);
   ST.done = 1; save();
   BOX.classList.remove('en-xmode');
   paintDone(g, ex); p9Paint(g);
@@ -387,7 +389,7 @@ function finish(){
 function paintDone(g, ex){
   BOX.querySelectorAll('.en-inc').forEach(li => { const k = li.dataset.i, r = g.inc[k]; paintInc(li, r);
     const fb = li.querySelector('[data-fb]'); fb.className = 'en-fb ' + r.st;
-    fb.textContent = (!ex && ST.seen[k] ? 'Solución vista: este inciso no cuenta. ' : '') + (r.st === 'err' ? 'No se entendió lo que escribiste.' : MSG[r.st].replace(' Revisa tu cálculo e inténtalo otra vez, o abre la solución.', '') + (r.st === 'no' ? planeDet(r) : ''));
+    fb.textContent = (!ex && g.seen && g.seen[k] ? 'Solución vista antes de comprobarlo bien: este inciso no cuenta. ' : !ex && ST.sv && ST.sv[k] != null ? 'Solución abierta después de comprobarlo bien: sí cuenta. ' : '') + (r.st === 'err' ? 'No se entendió lo que escribiste.' : MSG[r.st].replace(' Revisa tu cálculo e inténtalo otra vez, o abre la solución.', '') + (r.st === 'no' ? planeDet(r) : ''));
     showSol(k); li.querySelectorAll('input[data-ans]').forEach(i => { i.readOnly = true; }); li.querySelectorAll('[data-cv],[data-inf],[data-epsins]').forEach(b => { b.disabled = true; }); li.querySelectorAll('[data-chk],[data-sol]').forEach(b => b.remove()); });
   Object.values(PL).forEach(p => p.readOnly(true));
 }
@@ -442,9 +444,9 @@ function p9Card(D){
   const e = D.ex[def.id];
   return `<div class="card en-p9c">
     <div class="en-p9h"><h3>Modo completo · los 9 pasos del LGDR</h3>${pctTag(e)}</div>
-    <p class="en-mut">Traza el lugar geométrico de las raíces de principio a fin, paso por paso, como en Nise 8.5–8.6. Cada paso trae su regla plegada, se califica al momento (o al entregar en modo examen) y al final ves el LGDR completo dibujado. Las variantes traen también polos o ceros complejos (ángulos de salida y llegada) y puntos de llegada.</p>
+    <p class="en-mut">Traza el lugar geométrico de las raíces de principio a fin, paso por paso, como en Nise 8.5–8.6. Cada paso trae su regla plegada, se califica al momento (o al entregar en modo examen) y al final ves el LGDR completo dibujado. Las variantes traen también polos o ceros complejos (ángulos de salida y llegada) y puntos de llegada; «Caso difícil» junta lo más raro: ruptura y llegada en el mismo LGDR, dos rupturas, polo doble, cero en el origen o a la derecha de los polos, n − m de 1 a 4 y cruces con jω por Routh de 4.º orden. En cada paso puedes abrir un <b>plano de apuntes</b> (no se califica).</p>
     <ol class="en-p9l">${def.p9.map((t, i) => `<li><span>${i + 1}</span>${esc(t)}</li>`).join('')}</ol>
-    <div class="en-row"><span class="en-mut">Planta de:</span><span class="seg en-casos" role="group" aria-label="Caso de la tarea">${def.casos.map(n => `<button data-p9go="t${n}" title="Planta sin compensar de la práctica ${n}">P${n}</button>`).join('')}</span><button class="btn primary" data-p9go="v">Variante aleatoria</button></div>
+    <div class="en-row"><span class="en-mut">Planta de:</span><span class="seg en-casos" role="group" aria-label="Caso de la tarea">${def.casos.map(n => `<button data-p9go="t${n}" title="Planta sin compensar de la práctica ${n}">P${n}</button>`).join('')}</span><button class="btn primary" data-p9go="v">Variante aleatoria</button><button class="btn" data-p9go="h" title="Ruptura y llegada, dos rupturas, polos o ceros complejos, polo doble, cero en el origen, n − m de 1 a 4, Routh de 4.º orden…">Caso difícil</button></div>
     ${def.formulas ? `${F9PDF}<details class="en-f9d"><summary>∑ Ver aquí todas las fórmulas</summary>${def.formulas(H)}</details>` : ''}
   </div>`;
 }
@@ -466,7 +468,7 @@ const F9PDF = `<div class="en-f9b"><b>∑ Formulario de los 9 pasos</b><span cla
 function p9HTML(){
   const def = X.def; if (!def.p9) return '';
   return `<nav class="en-p9" aria-label="Pasos del trazo">${def.p9.map((t, i) => { const has = def.inc.some(c => c.step === i + 1);
-    return `<button type="button" data-p9="${i + 1}"${has ? '' : ' disabled'} title="Paso ${i + 1} · ${esc(t)}"><b>${i + 1}</b><span>${esc(t)}</span></button>`; }).join('')}${def.formulas ? '<button type="button" data-p9="f" class="en-p9f" title="Formulario de los 9 pasos (despejados)"><b>∑</b><span>Fórmulas</span></button>' : ''}</nav>`;
+    return `<button type="button" data-p9="${i + 1}"${has ? '' : ' disabled'} title="Paso ${i + 1} · ${esc(t)}"><b>${i + 1}</b><span>${esc(t)}</span></button>`; }).join('')}${def.formulas ? '<button type="button" data-p9="f" class="en-p9f" title="Formulario de los 9 pasos (despejados)"><b>∑</b><span>Fórmulas</span></button>' : ''}<button type="button" data-apo="0" class="en-p9a" title="Plano de apuntes: polos, ceros, tramos, asíntotas, vectores… (no se califica)"><b>${AP_ICO}</b><span>Apuntes</span></button></nav>`;
 }
 function p9Paint(g){
   if (!X || !X.def.p9) return;
@@ -478,6 +480,53 @@ function p9Paint(g){
       : sts.length && sts.every(ok) ? 'ok' : sts.some(s => s === 'no' || s === 'err') ? 'no' : sts.some(ok) ? 'part' : '';
   });
 }
+/* v93 · plano de apuntes de «Los 9 pasos»: panel fijo (a la derecha en computadora, hoja de abajo en el celular).
+   No se califica; se guarda con el intento en curso (ST.ap; en el examen, XM.ap[i]). */
+const AP_ICO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M12 3v18"/><path d="M6.5 6.5l3 3M9.5 6.5l-3 3"/><circle cx="16.5" cy="16.5" r="2.4"/></svg>';
+let AP = null;
+const apWide = window.matchMedia('(min-width: 1000px)');
+function apPz(P){
+  const L = []; (P.pr || []).forEach(v => L.push({ t: 'x', re: v, im: 0 })); (P.pc || []).forEach(w => L.push({ t: 'x', re: w.re, im: Math.abs(w.im) }));
+  (P.zr || []).forEach(v => L.push({ t: 'o', re: v, im: 0 })); (P.zc || []).forEach(w => L.push({ t: 'o', re: w.re, im: Math.abs(w.im) })); return L;
+}
+function apSize(){
+  if (!AP || AP.el.hidden) return;
+  if (apWide.matches) root.style.removeProperty('--aph');
+  else root.style.setProperty('--aph', AP.el.offsetHeight + 'px');
+}
+function notesOpen(step){
+  if (!X || !X.def.p9 || !ST) return;
+  if (!AP) {
+    const el = d.createElement('section'); el.className = 'en-ap'; el.hidden = true; el.setAttribute('aria-label', 'Plano de apuntes');
+    el.innerHTML = `<header class="en-aph"><b>${AP_ICO} Plano de apuntes</b><small data-apst></small><span class="en-apsp"></span>
+      <button type="button" class="btn sm" data-apbig aria-pressed="false">Agrandar</button><button type="button" class="btn sm" data-apx aria-label="Cerrar el plano de apuntes">✕</button></header>
+      <p class="en-apn">Solo para apuntar: no se califica. Se guarda con este intento.</p><div class="en-apb2"></div>`;
+    d.body.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      if ('apx' in b.dataset) notesClose();
+      else if ('apbig' in b.dataset) { const on = !el.classList.contains('big'); el.classList.toggle('big', on); root.classList.toggle('en-apbig', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Reducir' : 'Agrandar'; requestAnimationFrame(() => { apSize(); AP.nt && AP.nt.redraw(); }); } });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('svg')) notesClose(); });
+    AP = { el, host: el.querySelector('.en-apb2'), nt: null, key: null };
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(apSize).observe(el);
+    apWide.addEventListener('change', () => { apSize(); AP.nt && AP.nt.redraw(); });
+  }
+  const key = ST.xm ? 'x' + (XM ? XM.i : 0) : X.def.id + ':' + X.seed;
+  AP.el.hidden = false; root.classList.add('en-apon');
+  if (AP.key !== key || !AP.nt) {
+    if (AP.nt) AP.nt.destroy();
+    const v = X.P.view, pad = 0.12 * (v.x1 - v.x0);
+    AP.nt = mountNotes(AP.host, { view: { x0: v.x0 - pad, x1: v.x1 + pad * 0.5, y0: v.y0 - pad * 0.5, y1: v.y1 + pad * 0.5 }, data: ST.ap, pz: apPz(X.P), step,
+      maxH: () => { if (apWide.matches) return Math.min(innerHeight * 0.5, 460); const w = AP.el.querySelector('.ap-wrap'); return Math.max(170, AP.el.clientHeight - (w ? w.offsetTop : 120) - 40); },
+      onChange: data => { if (!ST) return; ST.ap = data;
+        if (ST.xm) { if (XM && !XM.done) { XM.ap = XM.ap || []; XM.ap[XM.i] = data; M.saveExam(XM); } } else save(); } });
+    AP.key = key;
+  } else AP.nt.setStep(step);
+  AP.el.querySelector('[data-apst]').textContent = step ? `Paso ${step} · ${X.def.p9[step - 1]}` : '';
+  requestAnimationFrame(() => { apSize(); AP.nt && AP.nt.redraw(); });
+  const sv = AP.el.querySelector('svg.ap-svg'); if (sv && apWide.matches) sv.focus({ preventScroll: true });
+}
+function notesClose(){ if (!AP) return; AP.el.hidden = true; root.classList.remove('en-apon', 'en-apbig'); AP.el.classList.remove('big'); const bg = AP.el.querySelector('[data-apbig]'); if (bg) { bg.textContent = 'Agrandar'; bg.setAttribute('aria-pressed', 'false'); } root.style.removeProperty('--aph'); }
+function notesDrop(){ notesClose(); if (AP && AP.nt) { AP.nt.destroy(); AP.nt = null; AP.key = null; } }
 /* arma la lista del examen según las preferencias */
 function examItems(P){
   const n = +P.xn || 6, shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -499,8 +548,8 @@ function examGo(i){
   if (ST && ST.xm && !ST.done && !XM.done) { freezeAll(); XM.A[XM.i] = ST.A; }
   XM.i = Math.max(0, Math.min(XM.items.length - 1, +i)); M.saveExam(XM);
   const it = XM.items[XM.i], def = byId(it.e); if (!def) return home();
-  X = M.build(def, it.seed);
-  ST = { e: it.e, seed: X.seed, mode: 'x', A: XM.A[XM.i] || {}, ck: {}, seen: {}, done: XM.done ? 1 : 0, xm: 1 };
+  notesDrop(); X = M.build(def, it.seed);
+  ST = { e: it.e, seed: X.seed, mode: 'x', A: XM.A[XM.i] || {}, ck: {}, seen: {}, sv: {}, done: XM.done ? 1 : 0, xm: 1, ap: (XM.ap || [])[XM.i] || null };
   view = 'ex'; render(); calcOn(!XM.done);
   toTop();
 }
@@ -534,7 +583,7 @@ function finishExam(){
 }
 function examResults(){
   if (!XM || !XM.done) return home();
-  view = 'xres'; X = null; ST = null; calcOn(false); dropPlanes();
+  notesDrop(); view = 'xres'; X = null; ST = null; calcOn(false); dropPlanes();
   const ok = XM.tot >= M.PASS, sim = XM.items.length >= M.SIM_N, pts = XM.res.reduce((a, r) => a + r.pts, 0), max = XM.res.reduce((a, r) => a + r.max, 0);
   BOX.innerHTML = `
   <div class="en-top"><button class="btn" data-home>← Temas</button><div class="en-tit"><small>${sim ? 'Simulacro' : 'Examen'} · ${XM.items.length} ejercicios · ${XC[XM.c && XM.c.xc] || 'Todo'} · ${XM.c && XM.c.xd === 't' ? 'casos de la tarea' : 'variantes'}</small><b>Resultados del examen</b></div></div>
@@ -577,7 +626,8 @@ function onClick(e){
     ST.A[k] = v; save(); b.parentNode.querySelectorAll('[data-cv]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     clearInc(b.closest('.en-inc')); if (ST.mode === 'x') p9Paint(); return; }
   if (b.dataset.ej) { start(b.dataset.ej, P.src === 'v' ? M.newSeed() : 0, P.mode); return; }
-  if (b.dataset.p9go) { const n = b.dataset.p9go; start('lgdr9', n === 'v' ? M.newSeed() : -(+n.slice(1)), P.mode); return; }
+  if (b.dataset.p9go) { const n = b.dataset.p9go; start('lgdr9', n === 'v' ? M.newSeed() : n === 'h' ? HARD9 + M.newSeed() : -(+n.slice(1)), P.mode); return; }
+  if (b.dataset.apo != null && X) { notesOpen(+b.dataset.apo); return; }
   if (b.dataset.p9 && X) { const hd = BOX.querySelector(`[data-p9h="${b.dataset.p9}"]`); if (hd) { const ab = d.getElementById('appbar'), top = ab ? Math.max(0, ab.getBoundingClientRect().bottom) : 0, bar = BOX.querySelector('.en-p9');
       window.scrollTo({ top: scrollY + hd.getBoundingClientRect().top - top - (bar ? bar.offsetHeight : 0) - 12, behavior: 'smooth' }); } return; }
   /* etapa 6 · examen y repaso */
@@ -606,12 +656,15 @@ function onClick(e){
   if ('cont' in b.dataset) { const c = M.loadCur(); if (c) start(c.e, c.seed, c.mode, c); return; }
   if ('drop' in b.dataset) { M.saveCur(null); home(); return; }
   if ('home' in b.dataset) { home(); SEC.scrollIntoView({ block: 'start' }); return; }
-  if (b.dataset.new) { const n = b.dataset.new, rp = ST && ST.rp; start(X.def.id, n === 'v' ? M.newSeed() : /^t\d$/.test(n) ? -(+n.slice(1)) : 0, ST && !ST.xm ? ST.mode : P.mode); if (rp) { ST.rp = 1; save(); render(); } return; }
+  if (b.dataset.new) { const n = b.dataset.new, rp = ST && ST.rp; start(X.def.id, n === 'v' ? M.newSeed() : n === 'h' ? HARD9 + M.newSeed() : /^t\d$/.test(n) ? -(+n.slice(1)) : 0, ST && !ST.xm ? ST.mode : P.mode); if (rp) { ST.rp = 1; save(); render(); } return; }
   if ('again' in b.dataset) { start(X.def.id, X.seed, ST.mode); return; }
   if ('calc' in b.dataset) { calcOpen(); return; }
   if (b.dataset.tool) { const [k, j] = b.dataset.tool.split(':'); toolGo(k, j); return; }
   if (b.dataset.chk) { check(b.dataset.chk); return; }
-  if (b.dataset.sol) { ST.seen[b.dataset.sol] = 1; save(); showSol(b.dataset.sol); return; }
+  if (b.dataset.sol) { const k = b.dataset.sol; freezeAll(BOX.querySelector(`.en-inc[data-i="${k}"]`)); const how = M.openSol(X, ST, k); save(); showSol(k);
+    const fb = BOX.querySelector(`[data-fb="${k}"]`); if (fb && how === 'kept') { fb.className = 'en-fb ok'; fb.textContent = '✓ Ya lo habías comprobado bien: aunque abras la solución, este inciso sigue contando (mientras no cambies tu respuesta).'; }
+    else if (fb && how === 'seen' && !fb.textContent) { fb.className = 'en-fb'; fb.textContent = 'Abriste la solución antes de comprobarlo bien: este inciso ya no cuenta en la calificación (sí cuenta para tu repaso de errores).'; }
+    return; }
   if ('fin' in b.dataset) { finish(); return; }
   if ('reset' in b.dataset) {
     if (!resetArm) { resetArm = 1; b.textContent = '¿Seguro? Toca otra vez para borrar'; b.classList.add('danger'); setTimeout(() => { resetArm = 0; if (b.isConnected) { b.textContent = 'Borrar mi progreso de Entrenar'; b.classList.remove('danger'); } }, 4000); return; }
@@ -646,7 +699,7 @@ export async function init(section){
     BOX.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.en-calch')) setPref({ hw: e.target.open ? 1 : 0 });
       if (e.target.matches && e.target.matches('.en-f9d') && e.target.open) fit(e.target); }, true);
     BOX.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-ans]')) freezeIn(e.target); });
-    addEventListener('hashchange', () => { if (location.hash !== '#entrenar') calcOn(false); else if (view === 'ex' && ST && !ST.done) calcOn(true); });
+    addEventListener('hashchange', () => { if (location.hash !== '#entrenar') { calcOn(false); notesClose(); } else if (view === 'ex' && ST && !ST.done) calcOn(true); });
     await needCalc();
     home();
   } else if (view === 'ex' && ST && !ST.done) calcOn(true);

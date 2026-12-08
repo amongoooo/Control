@@ -1675,3 +1675,31 @@ Aquí se guarda lo importante: preferencias del usuario, contexto y estado de la
 - Probado: Node (caso + 300 variantes de los 36 ejercicios con respuestas correctas → 100 %, salvo `errtipo`/`errk`, que el script de prueba
   no sabe llenar: polos repetidos y respuestas en función de K) y Playwright a 390 px (táctil, claro/oscuro) y 1440 px: compara, ubica, routh,
   lgdr9, rhpol, rhlazo, rheps, rhzero al 100 %; 1.er parcial con ceros escritos ✓, fila × 2 ✓, ceros vacíos = falta; sin errores de KaTeX ni consola.
+
+## Hecho (v93): Los 9 pasos del LGDR · plano de apuntes, casos difíciles, calificación tras ver la solución y figura del paso 8
+
+- Versiones: `ui.js?v=16` (importa `motor.js?v=8`, `ejercicios.js?v=14`, `rtexp.js?v=4`, `apuntes.js?v=1`), `entrenar.css?v=15`, `parcial.js?v=5`
+  (importa `motor.js?v=8`, `rtexp.js?v=4`); `ejercicios.js` importa `rtexp.js?v=4`. index.html carga `ui.js?v=16`, `entrenar.css?v=15`, `parcial.js?v=5`.
+- **Plano de apuntes** (`entrenar/apuntes.js`, `mountNotes(host,{view, data, pz, step, maxH, onChange})` → `{set, setStep, redraw, data, destroy}`):
+  no se califica. Herramientas Polo × / Cero ○ (con «Par conjugado») / Punto • / Ruptura ◆ / Llegada ◇ (sobre el eje) / Tramo (arrastrar sobre el
+  eje; hasta el borde izquierdo = −∞) / Asíntotas (σa + n − m de 1 a 4) / Vectores (punto destino, se pega a un polo o cero: ángulo y distancia desde
+  cada polo y cero, tabla y «Sumas» plegadas con ∠G, θ salida/llegada y K por magnitud; hasta 3 puntos) / Lápiz / Borrar; Imán, zoom −/+, Deshacer
+  (Ctrl+Z), Limpiar (dos toques), «Poner los de G(s)», casillas Re/Im del elegido. Herramienta inicial según el paso (`STEP_TOOL`). El plano llena el
+  ancho (amplía la vista a los lados). Datos `{it:[{t,re,im,c}], sg:[{a,b|null}], as:[{c,n}], vt:[{re,im}], ln:[[x,y…]], z}` en `ST.ap` (se guarda con
+  el intento en curso, `lgdr-entrena-actual`) y en el examen en `XM.ap[i]`. En ui.js: `notesOpen(step)/notesClose()/notesDrop()`; panel
+  `section.en-ap` en `body`: ≥ 1000 px a la derecha bajo la barra (`--apw`, la página deja su lugar, se corre si `html.ccside`); < 1000 px hoja de
+  abajo (56dvh, «Agrandar» → `html.en-apbig`), `--aph` sube `.cc-fab` y `.en-xnav`. Botones: `[data-apo=n]` en cada `li.en-sechp` (encabezado de
+  paso) y `[data-apo=0]` «Apuntes» fijo a la derecha de la barra 1–9. Se cierra al ir a Temas, cambiar de ejercicio o de pestaña.
+- **Casos difíciles** (`HARD9 = 1e6`; semilla > HARD9 → `gen9h`): tipos sl/ci (ruptura y llegada), dr (dos rupturas, 4.º orden), pc (polos
+  complejos), zc / pz (ceros complejos, salida y llegada), db (polo doble), z0 (cero en el origen), zr (cero a la derecha de los polos); n − m de 1 a 4;
+  `P.hd` = nombre («Caso difícil · …»). Botón «Caso difícil» (`data-p9go="h"` en la tarjeta, `data-new="h"` en el ejercicio). `cross9` general (Routh de
+  4.º orden con `RX.symRT`, tabla con K en la solución, `.en-wide`), paso 6 con «No hay ruptura ni llegada» si N·D′ − N′·D no tiene raíces reales,
+  paso 8 con un par de incisos por cada polo/cero complejo, polo doble con «×2» en la figura y llegada hueca. `rtexp.js`: m. c. d. con tolerancia
+  1e‑7, división exacta antes del m. c. d. y fracciones con denominador hasta 1000 en `qT` (p. ej. (33264 − 169K)/594).
+- **Calificación** (`motor.js`: `incSnap/openSol/seenOf/solOpen`): abrir la solución después de comprobar bien el inciso ya no le quita el punto
+  (`ST.sv[k]` guarda la respuesta comprobada; si la cambias después, vuelve a «vista»). Abrirla antes sí lo quita. Vale para todos los ejercicios y
+  el repaso de errores. Mensajes en «Ver solución» y al terminar.
+- **Figura del paso 8/9:** `.en-fig.lc svg{overflow:hidden}` (las asíntotas y ramas largas del LGDR completo se salían y tapaban las fórmulas).
+- Pruebas: Node (P1–P7 + 300 variantes + 300 casos difíciles al 100 %, cruce jω verificado; 681 incisos siguen contando tras ver la solución) y
+  Playwright a 390 px (táctil, claro/oscuro), 1140, 1280 y 1440 px: sin encimados, sin errores de KaTeX ni de consola; plano de apuntes con toques,
+  lápiz, tramos, deshacer, borrar, limpiar, recargar, examen (`XM.ap`) y cambio de pestaña.
